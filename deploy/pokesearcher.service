@@ -1,0 +1,75 @@
+# [Unit] contains metadata about the unit as well as things the unit depends on
+# in order to run. In this case our project doesn't depend on another service,
+# but if the network is setting up we wait until that's finished before turning
+# on our web server.
+[Unit]
+# This describes the service
+Description=PokéSearcher (Django served by gunicorn)
+
+# If the computer is booting and the network is still setting up, wait until
+# it's done before running this service.
+After=network.target
+
+# [Service] contains detailed instructions on how Linux should run the service
+[Service]
+# The user pokesearcher is created by our deploy script. It is a Linux account
+# whose entire job is to run the application. You cannot log in as this user
+# and it has no sudo powers.
+User=pokesearcher
+
+# The user cannot gain more privileges (cannot run sudo)
+NoNewPrivileges=yes
+
+# This prevents the user account (and thus the Django application) from writing
+# files anywhere. It can only read.
+ProtectSystem=strict
+
+# This overrules ProtectSystem=strict for just one folder and gives the app the
+# ability to write to /var/lib/pokesearcher, which contains the SQLite database
+# and the collected static files (including the built React bundle).
+StateDirectory=pokesearcher
+StateDirectoryMode=0750
+
+# The user account can't read the Linux home folder.
+ProtectHome=yes
+
+# The user gets its own private folder for temporary files.
+PrivateTmp=yes
+
+# The working directory of the service: "python manage.py" runs in this folder.
+# The backend is a subfolder of the repo (this is a monorepo), so we point at
+# the copied backend directory, not the repo root.
+WorkingDirectory=/opt/pokesearcher/app
+
+# Where the app looks for its configuration. The database, the collected static
+# files and the built frontend bundle all live under the service's state
+# directory, which is writable (see StateDirectory above).
+Environment=DATABASE_URL=sqlite:////var/lib/pokesearcher/db.sqlite3
+Environment=STATIC_ROOT=/var/lib/pokesearcher/static
+Environment=MEDIA_ROOT=/var/lib/pokesearcher/media
+
+# Per-server settings are kept out of this file (and out of GitHub).
+# deploy.sh generates the secret key on the production server and writes it,
+# plus ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS (from the SITE_HOST secret),
+# into /etc/pokesearcher/env. This line loads that file.
+EnvironmentFile=/etc/pokesearcher/env
+
+# Before running the server, run Django's migrations (always a good idea!).
+ExecStartPre=/opt/pokesearcher/venv/bin/python manage.py migrate --noinput
+
+# Before running the server, collect the static files. This is what gathers the
+# built React bundle (in pokedex/static/dist) into STATIC_ROOT for WhiteNoise.
+ExecStartPre=/opt/pokesearcher/venv/bin/python manage.py collectstatic --noinput
+
+# The command that runs the server. Not "python manage.py runserver" — this is
+# a production server, so we use gunicorn.
+ExecStart=/opt/pokesearcher/venv/bin/gunicorn config.wsgi --bind 0.0.0.0:3000 --workers 2 --timeout 120 --access-logfile - --no-control-socket
+
+# Restart the service whenever it crashes.
+Restart=on-failure
+
+# [Install] describes what happens when the service is enabled with
+# "systemctl enable". "multi-user.target" means the service runs automatically
+# every time the system finishes booting.
+[Install]
+WantedBy=multi-user.target
