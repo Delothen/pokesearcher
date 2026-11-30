@@ -458,13 +458,17 @@ def get_held_item_list():
 
 # Games PokeAPI has little or unreliable item data for: their items come only
 # from the Bulbapedia locations the Items page already reads.
+# Games PokeAPI is unreliable for. Their items come from Showdown's data (see
+# api.showdown_item_verdict) and, for the games Showdown has no data for (Z-A,
+# Legends Arceus, Let's Go) and the items it does not list, from the
+# Bulbapedia locations the Items page already reads.
 _PARTIAL_ITEM_GAMES = api.FLAVOR_UNRELIABLE_GAMES
 _where_games_started = False
 _where_games_lock = threading.Lock()
 
 
 def _where_games_path():
-    return _data_path("item_games_where4.json")
+    return _data_path("item_games_where6.json")
 
 
 def _read_json(path):
@@ -537,16 +541,24 @@ def _start_where_games(names):
 
 
 def _with_where_games(base, names):
-    """The per-game item lists: the older games from PokeAPI, and the games
-    PokeAPI is unreliable for (Scarlet / Violet, Z-A, Champions, ...) only
-    from the Bulbapedia data, which a background job collects."""
+    """The per-game item lists: the older games from PokeAPI (plus the games
+    Showdown's data decides), and the other games PokeAPI is unreliable for
+    from the Bulbapedia data a background job collects."""
     _start_where_games(names)
     extra = _read_json(_where_games_path()) or {}
     order = {k: i for i, (k, _) in enumerate(api.VERSION_GROUPS)}
+    showdown = set(api.SHOWDOWN_ITEM_GAMES)
     out = {}
     for name in set(base) | set(extra):
-        games = {g for g in base.get(name, []) if g not in _PARTIAL_ITEM_GAMES}
-        games |= set(extra.get(name, []))
+        games = {
+            g for g in base.get(name, [])
+            if g not in _PARTIAL_ITEM_GAMES or g in showdown
+        }
+        for g in extra.get(name, []):
+            # Showdown decides its games for the items it lists
+            if g in showdown and api.showdown_item_verdict(g, name) is not None:
+                continue
+            games.add(g)
         if games:
             out[name] = sorted(games, key=lambda g: order.get(g, len(order)))
     return out
@@ -584,7 +596,7 @@ def get_item_games():
     background job rebuilds it."""
     global _base_games_started
     names = get_item_list()
-    cache_path = _data_path("item_games_v2.json")
+    cache_path = _data_path("item_games_v4.json")
     cached = _read_json(cache_path)
     fresh = (
         bool(cached) and os.path.exists(cache_path)
@@ -592,7 +604,13 @@ def get_item_games():
     )
     if not fresh:
         # the newest older cache, so the filter keeps working meanwhile
-        cached = cached or _read_json(_data_path("item_games.json")) or {}
+        if not cached:
+            # an older cache keeps the filter working meanwhile, minus its
+            # Scarlet / Violet entries (they were not reliable)
+            old = (_read_json(_data_path("item_games_v2.json"))
+                   or _read_json(_data_path("item_games.json")) or {})
+            cached = {n: [g for g in gs if g not in _PARTIAL_ITEM_GAMES]
+                      for n, gs in old.items()}
         if names:
             with _where_games_lock:
                 start = not _base_games_started

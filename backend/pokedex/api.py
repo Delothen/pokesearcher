@@ -3447,9 +3447,49 @@ def _pokemon_in_games_by_generation(name, pid):
     return [k for k, _ in VERSION_GROUPS if k in games]
 
 
-# Games whose PokeAPI item text lists every item in the game's data, obtainable
-# or not (Mega Stones in Scarlet / Violet...): their items come from Bulbapedia.
-FLAVOR_UNRELIABLE_GAMES = {"scarlet-violet"}
+# Games PokeAPI has little or unreliable item data for (its text lists every
+# item in the game's data, obtainable or not): their items come from
+# Bulbapedia only.
+FLAVOR_UNRELIABLE_GAMES = {
+    "scarlet-violet", "legends-za", "champions", "legends-arceus",
+    "brilliant-diamond-shining-pearl", "lets-go-pikachu-lets-go-eevee",
+}
+
+
+# Games whose item lists come from Pokemon Showdown's item data
+# (data/showdown_item_games.json, built by scripts/build_showdown_item_games.py).
+SHOWDOWN_ITEM_GAMES = (
+    "scarlet-violet", "brilliant-diamond-shining-pearl", "champions",
+)
+_SHOWDOWN_ITEMS = None
+
+
+def showdown_item_verdict(game, name):
+    """True / False: the item is / is not in `game`, per Showdown's item
+    data. None when Showdown does not list the item (bag items, ...)."""
+    global _SHOWDOWN_ITEMS
+    if _SHOWDOWN_ITEMS is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__), "data",
+                                   "showdown_item_games.json"),
+                      "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            _SHOWDOWN_ITEMS = {
+                g: (set(d.get("in_game") or ()),
+                    set(d.get("not_in_game") or ()))
+                for g, d in raw.items()
+            }
+        except (OSError, ValueError):
+            _SHOWDOWN_ITEMS = {}
+    lists = _SHOWDOWN_ITEMS.get(game)
+    if not lists:
+        return None
+    key = re.sub(r"[^a-z0-9]", "", (name or "").lower())
+    if key in lists[1]:
+        return False
+    if key in lists[0]:
+        return True
+    return None
 
 
 def item_games_of(name):
@@ -3466,16 +3506,29 @@ def item_games_of(name):
     if data is None:
         return []
     games = set()
+    sv_text = False
     for f in data.get("flavor_text_entries") or []:
         if (f.get("language") or {}).get("name") != "en":
             continue
         vg = _norm_vg((f.get("version_group") or {}).get("name", ""))
+        if vg == "scarlet-violet":
+            sv_text = True
         if vg in _GAME_LABELS and vg not in FLAVOR_UNRELIABLE_GAMES:
             games.add(vg)
-    # Z-Crystals have no flavor text on PokeAPI; use their known games.
     plain = _plain_item_name(data.get("name") or "")
-    for vg in _z_crystal_games(plain):
-        games.add(vg)
+    # Z-Crystals have no flavor text on PokeAPI; use their known games.
+    if plain in Z_CRYSTALS:
+        for vg in _z_crystal_games(plain):
+            games.add(vg)
+    # Scarlet / Violet, BDSP and Champions: PokeAPI is unreliable for them,
+    # so Pokemon Showdown's item data decides. Scarlet / Violet falls back to
+    # PokeAPI's text for an item Showdown does not list; the others fall
+    # back to Bulbapedia (see views._with_where_games).
+    for game in SHOWDOWN_ITEM_GAMES:
+        verdict = showdown_item_verdict(game, plain)
+        if verdict or (
+                verdict is None and game == "scarlet-violet" and sv_text):
+            games.add(game)
     return [k for k, _ in VERSION_GROUPS if k in games]
 
 
