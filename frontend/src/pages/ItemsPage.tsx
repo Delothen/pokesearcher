@@ -70,7 +70,7 @@ export function ItemsPage() {
       <NameSearchBox
         kind="item"
         items={list}
-        placeholder="Type a battle item name…"
+        placeholder="Type an item name…"
         initialValue={q}
         filterDefaults={startGame}
         iconFor={(name) => ITEM_BASE + name + '.png'}
