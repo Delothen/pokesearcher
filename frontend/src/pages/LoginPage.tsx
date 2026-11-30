@@ -47,7 +47,7 @@ export function LoginPage() {
         }}
       >
         <label>
-          Username
+          Username or email
           <input
             type="text"
             value={username}
