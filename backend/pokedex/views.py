@@ -15,6 +15,7 @@ error instead of an HTTP 500.
 
 import json
 import os
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -454,11 +455,86 @@ def get_held_item_list():
     return out
 
 
+# Games PokeAPI has little or no item data for: their items come from the
+# Bulbapedia locations the Items page already reads.
+_PARTIAL_ITEM_GAMES = {
+    "lets-go-pikachu-lets-go-eevee", "brilliant-diamond-shining-pearl",
+    "legends-arceus", "legends-za", "champions",
+}
+_where_games_started = False
+_where_games_lock = threading.Lock()
+
+
+def _where_games_path():
+    return _data_path("item_games_where.json")
+
+
+def _read_json(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def _build_where_games(names):
+    """Background job: {item: [partial games it is in]} from Bulbapedia,
+    written to disk once every item has been read."""
+    valid = {k for k, _ in api.MOVE_GAMES}
+    out = {}
+    for name in names:
+        try:
+            where = api.fetch_item_where({"name": name})
+        except Exception:
+            where = None
+        if where is None:        # network trouble: try again on a later start
+            return
+        games = [g for g in where if g in valid and g in _PARTIAL_ITEM_GAMES]
+        if games:
+            out[name] = games
+    path = _where_games_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(out, f)
+    os.replace(tmp, path)
+
+
+def _start_where_games(names):
+    global _where_games_started
+    path = _where_games_path()
+    if os.path.exists(path) and (
+            time.time() - os.path.getmtime(path) < FILTER_CACHE_MAX_AGE):
+        return
+    with _where_games_lock:
+        if _where_games_started:
+            return
+        _where_games_started = True
+    threading.Thread(
+        target=_build_where_games, args=(list(names),), daemon=True,
+    ).start()
+
+
+def _with_where_games(base, names):
+    """The per-game item lists with the newer games (Z-A, Champions, ...)
+    added from the Bulbapedia data once it has been collected."""
+    _start_where_games(names)
+    extra = _read_json(_where_games_path()) or {}
+    if not extra:
+        return base
+    order = {k: i for i, (k, _) in enumerate(api.VERSION_GROUPS)}
+    out = {}
+    for name in set(base) | set(extra):
+        games = set(base.get(name, [])) | set(extra.get(name, []))
+        out[name] = sorted(games, key=lambda g: order.get(g, len(order)))
+    return out
+
+
 def get_item_games():
-    """{item name: [games it exists in]} for the battle items, so the team
-    builder's game filter can restrict the item picker. Built lazily and
-    cached on disk (PokeAPI's flavor text is the source of truth for which
-    game an item is in)."""
+    """{item name: [games it exists in]} for the battle items, so the Game
+    filter can restrict item searches. PokeAPI's flavor text gives the older
+    games; the newer ones (Z-A, Champions, Legends Arceus, BDSP, Let's Go)
+    are added from Bulbapedia by a background job. Cached on disk."""
     cache_path = _data_path("item_games.json")
     cached = None
     if os.path.exists(cache_path):
@@ -467,7 +543,7 @@ def get_item_games():
                 cached = json.load(f)
             age = time.time() - os.path.getmtime(cache_path)
             if cached and age < FILTER_CACHE_MAX_AGE:
-                return cached
+                return _with_where_games(cached, get_item_list())
         except Exception:
             cached = None
 
@@ -478,11 +554,11 @@ def get_item_games():
             if games:
                 out[name] = games
     if not out:
-        return cached or {}
+        return _with_where_games(cached or {}, names)
     os.makedirs(os.path.dirname(cache_path), exist_ok=True)
     with open(cache_path, "w", encoding="utf-8") as f:
         json.dump(out, f)
-    return out
+    return _with_where_games(out, names)
 
 
 FILTER_CACHE_MAX_AGE = 30 * 24 * 3600
