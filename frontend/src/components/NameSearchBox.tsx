@@ -4,6 +4,7 @@ import {
 import { pksScore } from '../lib/suggest';
 import { slugLabel, type SlugKind } from '../lib/slugLabel';
 import { FilterBar } from './FilterBar';
+import type { Chosen, Field } from '../lib/filters';
 import { TypeBadge } from './TypeBadge';
 import { ItemIcon } from './ItemIcon';
 import { BoxSpacer, useVirtualRows } from '../lib/useVirtualRows';
@@ -36,6 +37,10 @@ interface Props {
   noFilter?: boolean;
   /** A one-line description shown under each suggestion's name (items). */
   descFor?: (name: string) => string | undefined;
+  /** Filters switched on when the bar loads (e.g. { game: 'scarlet-violet' }). */
+  filterDefaults?: Chosen;
+  /** Override which filter fields the bar shows (keep the array stable). */
+  filterFields?: Field[];
 }
 
 const norm = (s: string) =>
@@ -55,6 +60,8 @@ export function NameSearchBox({
   typeFor,
   noFilter,
   descFor,
+  filterDefaults,
+  filterFields,
 }: Props) {
   const [value, setValue] = useState(() =>
     initialValue ? slugLabel(initialValue, kind as SlugKind) : '',
@@ -215,7 +222,13 @@ export function NameSearchBox({
         }}
       >
         {!noFilter && (
-          <FilterBar kind={kind} items={items} onChange={setFiltered} />
+          <FilterBar
+            kind={kind}
+            items={items}
+            onChange={setFiltered}
+            defaults={filterDefaults}
+            fields={filterFields}
+          />
         )}
         <input
           type="text"

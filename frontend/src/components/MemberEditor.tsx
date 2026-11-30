@@ -242,6 +242,14 @@ export function MemberEditor({
   // gimmicks' items are left out of the item picker.
   const blocks = gimmickBlocks(member, itemKinds);
   const teraBlocked = !anythingGoes && blocks.tera;
+  // The item picker's filters. The Game filter (sort by the items in a game)
+  // is offered in Anything goes and All games; with one game picked every item
+  // is already from that game, so it is left out.
+  const specificGame = !anythingGoes && !!game;
+  const itemFilterFields = useMemo(
+    () => fieldsFor('item').filter((f) => !(specificGame && f.id === 'game')),
+    [specificGame],
+  );
   const pickerItems = useMemo(
     () =>
       anythingGoes
@@ -867,9 +875,10 @@ export function MemberEditor({
 
         <div className="me-field me-item-field">
           <NameSearchBox
-            key={game || 'all'}
+            key={(game || 'all') + (anythingGoes ? ':ag' : '')}
             items={pickerItems}
             kind="item"
+            filterFields={itemFilterFields}
             descFor={(n) => itemEffects[n]}
             placeholder="Search an item…"
             initialValue={member.item || ''}

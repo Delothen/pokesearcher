@@ -14,6 +14,11 @@ interface Props<T extends { name: string } | string> {
    * `fieldsFor(kind)`.
    */
   fields?: Field[];
+  /**
+   * Filters switched on when the bar first loads (e.g. the item search starts
+   * on the selected game). A default no searchable item matches is dropped.
+   */
+  defaults?: Chosen;
 }
 
 // A filter bar (Type, Generation, ...) that narrows the suggestions. The data
@@ -29,6 +34,7 @@ export function FilterBar<T extends { name: string } | string>({
   items,
   onChange,
   fields: fieldsProp,
+  defaults,
 }: Props<T>) {
   const [data, setData] = useState<Record<string, FilterEntry> | null>(
     () => filterCache[kind] ?? null,
@@ -81,6 +87,26 @@ export function FilterBar<T extends { name: string } | string>({
   const itemsKey = items
     .map((i) => (typeof i === 'string' ? i : i.name))
     .join('\n');
+  // Apply the default filters once, when both the filter data and the list of
+  // names are there, keeping only those that still match something.
+  const defaultsRef = useRef(defaults);
+  useEffect(() => {
+    const want = defaultsRef.current;
+    if (!want || !data || !itemsRef.current.length) return;
+    defaultsRef.current = undefined;
+    const keep: Chosen = {};
+    for (const f of fields) {
+      const v = want[f.id];
+      if (!v || Array.isArray(v)) continue;
+      const ok = itemsRef.current.some((i) => {
+        const entry = data[typeof i === 'string' ? i : i.name];
+        return !!entry && f.test(entry, v);
+      });
+      if (ok) keep[f.id] = v;
+    }
+    if (Object.keys(keep).length) setChosen(keep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, itemsKey]);
   // True when the change came from the user touching a filter (not from the
   // data / list loading), so the search box can open its suggestions.
   const userRef = useRef(false);
