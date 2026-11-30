@@ -459,14 +459,14 @@ def get_held_item_list():
 # Bulbapedia locations the Items page already reads.
 _PARTIAL_ITEM_GAMES = {
     "lets-go-pikachu-lets-go-eevee", "brilliant-diamond-shining-pearl",
-    "legends-arceus", "legends-za", "champions",
+    "legends-arceus", "legends-za", "champions", "scarlet-violet",
 }
 _where_games_started = False
 _where_games_lock = threading.Lock()
 
 
 def _where_games_path():
-    return _data_path("item_games_where.json")
+    return _data_path("item_games_where2.json")
 
 
 def _read_json(path):

@@ -3447,6 +3447,11 @@ def _pokemon_in_games_by_generation(name, pid):
     return [k for k, _ in VERSION_GROUPS if k in games]
 
 
+# Games whose PokeAPI item text lists every item in the game's data, obtainable
+# or not (Mega Stones in Scarlet / Violet...): their items come from Bulbapedia.
+FLAVOR_UNRELIABLE_GAMES = {"scarlet-violet"}
+
+
 def item_games_of(name):
     """The main-series games an item exists in, from PokeAPI's flavor text
     (per-version-group) and game_indices (mapped to the generation's games,
@@ -3465,7 +3470,7 @@ def item_games_of(name):
         if (f.get("language") or {}).get("name") != "en":
             continue
         vg = _norm_vg((f.get("version_group") or {}).get("name", ""))
-        if vg in _GAME_LABELS:
+        if vg in _GAME_LABELS and vg not in FLAVOR_UNRELIABLE_GAMES:
             games.add(vg)
     # Z-Crystals have no flavor text on PokeAPI; use their known games.
     plain = _plain_item_name(data.get("name") or "")
