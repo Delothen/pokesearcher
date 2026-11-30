@@ -142,7 +142,29 @@ const FIELDS: Record<string, Field[]> = {
     },
     genField,
   ],
-  ability: [genField],
+  ability: [
+    genField,
+    {
+      id: 'effect',
+      label: 'Effect',
+      options: (d) => {
+        const names: Record<string, string> = {
+          form: 'Changes form',
+          'stat-up': 'Boosts stats',
+          'stat-down': 'Lowers stats',
+          'move-type': 'Changes move type',
+          weather: 'Sets weather',
+          'damage-up': 'Increases damage dealt',
+          'damage-down': 'Reduces damage taken',
+        };
+        const found = distinct(d, (e) => asArr(e.ef as string[] | undefined));
+        return Object.keys(names)
+          .filter((k) => found.indexOf(k) !== -1)
+          .map((k) => [k, names[k]] as [string, string]);
+      },
+      test: (e, v) => has(e.ef, v),
+    },
+  ],
   // A nature boosts one non-HP stat and lowers another (the neutral natures
   // affect nothing). Three independent controls: a "Stat increase" dropdown
   // (which stat it raises), a "Stat decrease" dropdown (which it lowers), and
