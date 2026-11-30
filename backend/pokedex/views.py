@@ -556,9 +556,23 @@ def _game_items(data):
     return data
 
 
+def _tag_abilities(data):
+    """Add "ef": [...] to each ability, for the Effect filter."""
+    for name, entry in data.items():
+        if isinstance(entry, dict):
+            tags = supplements.ability_effect_tags(name)
+            if tags:
+                entry["ef"] = tags
+            else:
+                entry.pop("ef", None)
+    return data
+
+
 def _trim(kind, data):
     if kind == "item" and data:
         return _game_items(_tag_items(_only_listed_items(data)))
+    if kind == "ability" and data:
+        return _tag_abilities(data)
     return data
 
 

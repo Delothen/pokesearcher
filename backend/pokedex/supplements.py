@@ -403,3 +403,83 @@ Z_MOVE_LEARNERS = {
     "menacing-moonraze-maelstrom": ["lunala", "necrozma-dawn"],
     "light-that-burns-the-sky": ["necrozma-dusk", "necrozma-dawn"],
 }
+
+# ---------------------------------------------------------------------------
+# Ability effect tags, for the Effect filter on every ability search bar.
+# Keyed by tag; each value is the set of ability slugs (PokeAPI names) that
+# have it. An ability can be in several sets.
+# ---------------------------------------------------------------------------
+ABILITY_EFFECTS = {
+    # Changes the Pokemon's form
+    "form": {
+        "stance-change", "disguise", "zen-mode", "schooling", "shields-down",
+        "power-construct", "battle-bond", "ice-face", "hunger-switch",
+        "flower-gift", "forecast", "zero-to-hero", "gulp-missile",
+        "multitype", "rks-system", "tera-shift", "teraform-zero",
+    },
+    # Raises a stat (stage or multiplier)
+    "stat-up": {
+        "speed-boost", "moody", "defiant", "competitive", "weak-armor",
+        "justified", "rattled", "steadfast", "stamina", "water-compaction",
+        "anger-point", "anger-shell", "berserk", "download", "sap-sipper",
+        "motor-drive", "lightning-rod", "storm-drain", "wind-rider",
+        "thermal-exchange", "beast-boost", "soul-heart", "moxie",
+        "chilling-neigh", "grim-neigh", "as-one-glastrier",
+        "as-one-spectrier", "contrary", "simple", "opportunist",
+        "guard-dog", "protosynthesis", "quark-drive", "orichalcum-pulse",
+        "hadron-engine", "flower-gift", "solar-power", "guts", "hustle",
+        "huge-power", "pure-power", "marvel-scale", "fur-coat",
+        "grass-pelt", "plus", "minus", "flare-boost", "toxic-boost",
+        "quick-feet", "swift-swim", "chlorophyll", "sand-rush",
+        "slush-rush", "surge-surfer", "unburden", "gorilla-tactics",
+        "steam-engine", "intrepid-sword", "dauntless-shield",
+        "supreme-overlord", "embody-aspect-teal-mask",
+        "embody-aspect-wellspring-mask", "embody-aspect-hearthflame-mask",
+        "embody-aspect-cornerstone-mask", "cud-chew",
+    },
+    # Lowers a stat (the foe's, or its own)
+    "stat-down": {
+        "intimidate", "gooey", "tangling-hair", "cotton-down",
+        "supersweet-syrup", "tablets-of-ruin", "sword-of-ruin",
+        "vessel-of-ruin", "beads-of-ruin", "slow-start", "defeatist",
+        "weak-armor", "gulp-missile",
+    },
+    # Changes the type of the Pokemon's moves
+    "move-type": {
+        "pixilate", "aerilate", "refrigerate", "galvanize", "normalize",
+        "liquid-voice", "dragonize", "protean", "libero",
+    },
+    # Sets the weather
+    "weather": {
+        "drizzle", "drought", "sand-stream", "snow-warning", "sand-spit",
+        "orichalcum-pulse", "primordial-sea", "desolate-land",
+        "delta-stream",
+    },
+    # Increases the damage the Pokemon deals
+    "damage-up": {
+        "technician", "adaptability", "tough-claws", "iron-fist",
+        "sheer-force", "reckless", "strong-jaw", "mega-launcher",
+        "sharpness", "steelworker", "transistor", "dragons-maw",
+        "rocky-payload", "punk-rock", "sand-force", "analytic", "sniper",
+        "tinted-lens", "neuroforce", "water-bubble", "steely-spirit",
+        "battery", "power-spot", "fairy-aura", "dark-aura", "overgrow",
+        "blaze", "torrent", "swarm", "rivalry", "parental-bond",
+        "stakeout", "flare-boost", "toxic-boost", "guts", "hustle",
+        "solar-power", "huge-power", "pure-power", "gorilla-tactics",
+        "supreme-overlord", "pixilate", "aerilate", "refrigerate",
+        "galvanize", "normalize", "dragonize", "toxic-chain",
+    },
+    # Reduces the damage the Pokemon takes
+    "damage-down": {
+        "multiscale", "shadow-shield", "filter", "solid-rock",
+        "prism-armor", "fluffy", "ice-scales", "fur-coat", "thick-fat",
+        "heatproof", "water-bubble", "punk-rock", "purifying-salt",
+        "tera-shell", "friend-guard",
+    },
+}
+
+
+def ability_effect_tags(name):
+    """The Effect-filter tags of one ability (slug), [] when it has none."""
+    slug = (name or "").strip().lower().replace(" ", "-").replace("'", "")
+    return [tag for tag, names in ABILITY_EFFECTS.items() if slug in names]
