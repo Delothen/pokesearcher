@@ -1355,8 +1355,14 @@ class LoginAPIView(APIView):
         if not ser.is_valid():
             return Response(
                 {"errors": ser.errors}, status=status.HTTP_400_BAD_REQUEST)
+        identifier = ser.validated_data["username"].strip()
+        username = identifier
+        if "@" in identifier:
+            matches = list(User.objects.filter(email__iexact=identifier)[:2])
+            if len(matches) == 1:
+                username = matches[0].username
         user = authenticate(
-            username=ser.validated_data["username"],
+            username=username,
             password=ser.validated_data["password"],
         )
         if user is None:
