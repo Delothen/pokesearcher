@@ -1,0 +1,116 @@
+/* --- Profile page (/profile) -------------------------------------------- */
+.profile-card {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 28px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Avatar + its actions sit on one row (stacked on narrow screens). */
+.profile-avatar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.profile-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--panel-2);
+  color: var(--muted);
+  box-shadow: 0 0 0 2px #b0a898;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-avatar svg { width: 34px; height: 34px; }
+
+.profile-avatar-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.profile-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.profile-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.profile-value-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-edit-name {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-edit-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* The password-change block: stacked fields + the live rule checklist. */
+.profile-pw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The danger zone (delete account) reads as distinct from the other fields. */
+.profile-danger {
+  border-color: var(--danger);
+}
+
+.profile-danger .profile-label { color: var(--danger); }
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.profile-header h1 {
+  margin: 0;
+}

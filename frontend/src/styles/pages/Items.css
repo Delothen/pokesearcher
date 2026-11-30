@@ -1,0 +1,12 @@
+.pd-sub { margin: 14px 0 8px; font-size: 0.95rem; }
+
+/* The Z-Moves table of a Z-Crystal: laid out like the Pokémon table */
+.zmove-table th.zm-col-from { width: 20%; }
+
+.zmove-table th.zm-col-by { width: 22%; }
+
+.zmove-table th.mon-col-type { width: 11%; }
+
+.zmove-table th.zm-col-small { width: 9%; }
+
+.zmove-table td { white-space: normal; }

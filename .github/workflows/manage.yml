@@ -1,0 +1,35 @@
+name: Run manage command on production
+on:
+  schedule:
+    - cron: "0 5 * * *"   # daily, 05:00 UTC = midnight Eastern (EST)
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "Command to run"
+        type: choice
+        options:
+          - prune_community_posts
+          - prune_community_posts --delete
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run it on the production server
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          CMD: ${{ inputs.command || 'prune_community_posts --delete' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -p "$SSH_PORT" -o ConnectTimeout=15 -o BatchMode=yes \
+              "$SSH_USER@$SSH_HOST" \
+              "bash -s -- $CMD" < deploy/manage.sh

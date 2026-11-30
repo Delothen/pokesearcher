@@ -1,0 +1,50 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Django
+*.log
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+*.pyc
+local_settings.py
+
+# Raw downloaded HTML from the Bulbapedia scraper (regenerated on demand;
+# the parsed JSON in data/*.json is what the app actually uses).
+pokedex/data/.bulbapedia_cache/
+item_pages/.cache/
+
+# Environment variables
+.env
+.env.*
+
+# Testing / coverage
+htmlcov/
+.coverage
+.coverage.*
+.pytest_cache/
+.tox/
+
+# Migrations — uncomment if you don't want to commit them
+# **/migrations/
+
+# IDEs / editors
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg

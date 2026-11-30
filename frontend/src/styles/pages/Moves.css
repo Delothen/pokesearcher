@@ -1,0 +1,8 @@
+/* TM / HM details on the Moves page */
+.move-tm-box { margin-top: 14px; }
+
+.move-tm-line { color: var(--muted); font-size: 0.95rem; margin: 4px 0; }
+
+.move-tm-all { margin-top: 8px; }
+
+.move-tm-all summary { cursor: pointer; font-size: 0.9rem; }

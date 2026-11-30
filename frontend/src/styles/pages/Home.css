@@ -1,0 +1,604 @@
+.tera-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--accent-2);
+  color: #06303a;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.gender-ratio { display: inline-flex; align-items: center; gap: 2px; font-weight: inherit; }
+
+.gender-ratio .sep { color: var(--muted); }
+
+.ability-note {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+/* label above value, long values wrap inside their box */
+/* Twelve cards: two rows of six (the last three are the breeding data). */
+.pd-facts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+
+@media (max-width: 900px) {
+  .pd-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 520px) {
+  .pd-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.pd-facts li {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pd-facts li > span { font-size: 0.8rem; }
+
+.pd-facts li b { overflow-wrap: anywhere; font-weight: 600; }
+
+.game-select-row .game-buttons { margin-bottom: 10px; }
+
+/* ---- Pokémon page tabs (Details / TCG Cards) ---- */
+.pokemon-tabs { margin: 18px 0 14px; }
+
+.gi-heading { margin: 0; font-size: 1.05rem; }
+
+.gi-gen {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.gi-note { color: var(--muted); font-size: 0.9rem; margin: 8px 0 0; }
+
+.gi-section h4 { margin: 0 0 8px; }
+
+.gi-evo-names { font-weight: 700; }
+
+.gi-evo-method { color: var(--muted); }
+
+.gi-current .gi-evo-names { color: var(--accent); }
+
+.gi-unavailable { opacity: 0.55; }
+
+.gi-unavailable em { font-style: italic; }
+
+.gi-table-wrap {
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.gi-dex { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 8px; }
+
+.gi-dex span { color: var(--muted); }
+
+.gi-dex b { color: var(--text); }
+
+.gi-entry {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent-2);
+  background: var(--panel-2);
+  border-radius: 0 10px 10px 0;
+}
+
+.gi-entry cite {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-style: normal;
+}
+
+.game-fav-row .game-buttons { display: contents; }
+
+.game-fav-row .game-btn { margin-bottom: 10px; }
+
+/* Pokémon page: the Favourite and Shiny sliders share one line, on the right
+   (on the last line of game buttons when there is room, otherwise on their
+   own line). */
+.game-fav-row > .toggle-row { flex: 0 0 100%; }
+
+.game-fav-row.has-shiny > .toggle-row {
+  flex: 0 0 100%;
+  width: 100%;
+  margin: 0 0 10px 0;
+}
+
+.game-fav-row.has-shiny > .toggle-row .shiny-toggle { margin: 0; }
+
+@media (max-width: 600px) {
+    /* phones: buttons scroll sideways on one line, slider below on the right */
+  .game-fav-row .game-buttons {
+      display: flex;
+      flex: 0 0 100%;
+      width: 100%;
+    }
+  .game-fav-row .game-btn { margin-bottom: 0; }
+}
+
+@media (max-width: 600px) {
+  .game-fav-row .game-buttons {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+    }
+    /* Pokémon page */
+  .game-fav-row.has-shiny { flex-wrap: wrap; }
+  .game-fav-row.has-shiny .game-buttons { flex: 0 0 100%; width: 100%; }
+  .game-fav-row.has-shiny > .toggle-row {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+      justify-content: flex-end;
+      margin: 4px 0 8px;
+    }
+}
+
+.game-info > .gi-heading { margin-bottom: 0; }
+
+.game-info .cmp-section > .gi-dex:last-child { margin-bottom: 0; }
+
+/* a form button: the sprite on top, its name stacked below it */
+.form-btn-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.form-btn-inner .form-label { white-space: nowrap; }
+
+/* ---- Pokémon page header: sprite and types on the left, forms and the
+   evolution line to the right of the sprite ------------------------------- */
+.pokemon-top > .pokemon-head-split { width: 100%; }
+
+.pokemon-head-split {
+  align-items: flex-start;
+  gap: 20px 28px;
+  flex-wrap: wrap;
+}
+
+.pokemon-sprite-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.pokemon-sprite-col .types {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 0;
+}
+
+.pokemon-side {
+  flex: 1 1 320px;
+  min-width: 0;                 /* lets a wide evolution line scroll */
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The name sits at the top of the left column and the forms start level with
+   it, which leaves the whole height beside the sprite for the evolution line. */
+.pokemon-sprite-col .pokemon-title {
+  align-self: flex-start;
+  margin: 0 0 4px;
+  /* A normal line-height, not 1: with line-height 1 the line box is exactly
+     as tall as the font, so the base .pokemon-title's overflow: hidden clips
+     the descenders of letters like g / y / p. */
+  line-height: 1.2;
+}
+
+.pokemon-side > :first-child { margin-top: 0; }
+
+.pokemon-stats { width: 100%; max-width: 460px; box-sizing: border-box; }
+
+/* one column of six, each stat in its own colour */
+.pokemon-stats { max-width: 320px; }
+
+.pokemon-stats .stats { grid-template-columns: 1fr; gap: 6px; }
+
+.pokemon-stats .stats li {
+  --stat-c: var(--accent);
+  background: color-mix(in srgb, var(--stat-c) 16%, var(--panel-2));
+  padding: 7px 12px;
+}
+
+.pokemon-stats .stats li b { color: var(--text); }
+
+@media (max-width: 700px) {
+  .pokemon-stats { margin-top: 12px; max-width: none; }
+}
+
+/* Wide screens: name, sprite and types in the left column, with the types
+   pinned to the bottom of the header (right above the Details / Game Info /
+   TCG Cards buttons). With an evolution line, the forms and the line start
+   level with the top of the name; without one, the forms sit to the right of
+   the sprite, centred on it. */
+@media (min-width: 701px) {
+  .pokemon-head-split {
+      display: grid;
+      /* sprite | stats | abilities, then forms and the evolution line across */
+      grid-template-columns: minmax(200px, 250px) minmax(230px, 280px) minmax(0, 1fr);
+      grid-template-rows: auto auto auto auto;
+      gap: 8px 28px;
+      align-items: start;
+    }
+  .pokemon-sprite-col { display: contents; }
+  .pokemon-sprite-col .pokemon-title { grid-column: 1; grid-row: 1; }
+    /* The left column is always as wide as the longest title in the database
+       (the longest one is "Gigantamax Urshifu Single Strike" plus its dex
+       number), so the sprite and types stay centred in the same place and the
+       forms / evolution line never move with the length of the name. The
+       invisible line below only reserves that width. It is capped at 46% of
+       the window so a narrow window still leaves room for the evolution line;
+       the 4rem is room for the "#1025" next to the name. */
+  .pokemon-head-split .pokemon-sprite-col .pokemon-title {
+      max-width: 46vw;
+    }
+  .pokemon-head-split .pokemon-sprite-col .pokemon-title::after {
+      content: "Gigantamax Urshifu Single Strike";
+      display: block;
+      height: 0;
+      overflow: hidden;
+      visibility: hidden;
+      padding-right: 4rem;
+      pointer-events: none;
+    }
+  .pokemon-sprite-col .pokemon-sprite,
+    .pokemon-sprite-col .no-shiny-sprite {
+      grid-column: 1; grid-row: 2; justify-self: center;
+    }
+  .pokemon-sprite-col .types-col {
+      grid-column: 1; grid-row: 3; align-self: end; justify-self: center;
+    }
+    /* forms and the evolution line sit under the types, across the full
+       width of the header (the space right of the sprite is left free) */
+  .pokemon-side {
+      grid-column: 1 / -1; grid-row: 4; align-self: start;
+      min-width: 0; margin-top: 8px;
+    }
+  .pokemon-side .form-toggle { min-width: 0; }
+    /* the Stats box sits to the right of the sprite, level with the name,
+       sprite and types */
+  .pokemon-stats { grid-column: 2; grid-row: 1 / 4; align-self: start; justify-self: stretch; max-width: none; }
+    /* the long-name reserve is not needed any more: a long name just wraps */
+  .pokemon-head-split .pokemon-sprite-col .pokemon-title { max-width: none; }
+  .pokemon-head-split .pokemon-sprite-col .pokemon-title::after { content: none; }
+    /* forms and the evolution line are centred under the header */
+  .pokemon-side { align-items: center; }
+  .pokemon-side .form-toggle { justify-content: center; width: 100%; }
+    /* only one of forms / evolution line: it still starts level with the top
+       of the name (same as when both are shown), not centred on the sprite */
+  .pokemon-head-solo .pokemon-side { grid-row: 4; align-self: start; }
+  .pokemon-head-solo .pokemon-sprite-col .pokemon-sprite,
+    .pokemon-head-solo .pokemon-sprite-col .no-shiny-sprite { align-self: center; }
+}
+
+@media (max-width: 700px) {
+    /* one column, top to bottom. Plain block layout rather than a column flexbox:
+       there the side's 320px flex basis became its height and the Evolution
+       ring (whose size comes from its width) ran over the tab buttons below. */
+  .pokemon-head-split { display: block; }
+  .pokemon-sprite-col { align-self: stretch; }
+  .pokemon-side { margin-top: 20px; }
+}
+
+/* ---- Evolution list (Details tab) ----------------------------------------
+   A line with many branches (Eevee) is listed instead of drawn as a tree:
+   one row per Pokémon, with how it evolves in the selected game. It reuses
+   the Game Info list look, so the section matches Stats and Abilities. */
+
+/* ---- Pokémon header, compact: the name, sprite and types sit tight together
+   at the top left, and the forms / evolution line come right under them and
+   the Stats box. Only the Abilities box is to the right, so its height no
+   longer pushes the forms down. ------------------------------------------- */
+@media (min-width: 701px) {
+  .pokemon-head-split {
+      display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 28px;
+    }
+  .pokemon-main {
+      display: grid;
+      grid-template-columns: minmax(200px, 250px) minmax(230px, 280px);
+      /* title, sprite, types, a stretchy spacer (soaks up the height the Stats
+         box has over the left column), then the forms / evolution line */
+      grid-template-rows: auto auto auto 1fr auto;
+      gap: 8px 28px;
+      align-items: start;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
+    }
+  .pokemon-main .pokemon-stats { grid-column: 2; grid-row: 1 / 5; }
+  .pokemon-sprite-col .types-col { grid-row: 3; align-self: start; }
+  .pokemon-main .pokemon-side,
+    .pokemon-head-solo .pokemon-side {
+      grid-column: 1 / -1; grid-row: 5; align-self: start; margin-top: 0;
+    }
+  .pokemon-head-split > .pokemon-abilities {
+      flex: 1 1 320px; min-width: 300px; margin-top: 0;
+    }
+}
+
+@media (max-width: 700px) {
+    /* phones: one column in the old order (name/sprite/types, stats, abilities,
+       forms and evolution) */
+  .pokemon-head-split { display: flex; flex-direction: column; }
+  .pokemon-main { display: contents; }
+  .pokemon-sprite-col { order: 0; }
+  .pokemon-stats { order: 1; }
+  .pokemon-typechart { order: 2; margin-top: 12px; width: 100%; max-width: none; }
+  .pokemon-side { order: 3; flex: none; }
+}
+
+/* The forms / evolution line get the whole width left of the Abilities box
+   (a branching line like Pikachu's needs about 850px), so it isn't cut off. */
+@media (min-width: 701px) {
+  .pokemon-main {
+      grid-template-columns: minmax(200px, 250px) minmax(230px, 420px) minmax(0, 1fr);
+      flex: 1 1 0;
+      min-width: 0;
+    }
+  .pokemon-head-split > .pokemon-abilities {
+      flex: 0 0 clamp(300px, 28vw, 440px);
+      min-width: 0;
+    }
+}
+
+/* ---- Header, final layout: name / sprite / types, the Stats box and the
+   Type chart on one row; the forms and the evolution line get the full width
+   underneath. The Abilities box now sits further down, after the moves. ---- */
+@media (min-width: 701px) {
+  .pokemon-head-split {
+      display: grid;
+      grid-template-columns: minmax(200px, 250px) minmax(230px, 420px) minmax(0, 1fr);
+      grid-template-rows: auto auto auto 1fr auto;
+      gap: 8px 28px;
+      align-items: start;
+    }
+  .pokemon-main { display: contents; }
+  .pokemon-head-split > .pokemon-typechart {
+      grid-column: 3; grid-row: 1 / 5; align-self: start;
+      margin-top: 0; min-width: 0; width: auto; max-width: none;
+    }
+}
+
+/* ---- Stats and Type chart: one even row. The Stats are squished and both
+   boxes stretch to the same height as the name / sprite / types column. ---- */
+@media (min-width: 701px) {
+  .pokemon-main .pokemon-stats,
+    .pokemon-head-split > .pokemon-typechart {
+      align-self: stretch;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+    }
+  .pokemon-stats h3, .pokemon-typechart h3 { margin: 0 0 6px; }
+  .pokemon-stats .stats {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-auto-rows: 1fr;
+      gap: 4px;
+    }
+  .pokemon-stats .stats li { padding: 3px 12px; align-items: center; }
+  .pokemon-typechart .tc-caption { margin: 0 0 6px; }
+  .pokemon-typechart .tc-grid {
+      flex: 1;
+      align-content: space-between;
+      gap: 6px;
+    }
+  .pokemon-typechart .tc-cell { flex-basis: 72px; }
+}
+
+/* ---- Stats and Type chart are exactly as tall as the name / sprite / types
+   column (they no longer influence the row height themselves), and the Stats
+   box is only as wide as its labels and values need. ---------------------- */
+@media (min-width: 701px) {
+  .pokemon-head-split {
+      grid-template-columns: minmax(200px, 250px) minmax(170px, 210px) minmax(0, 1fr);
+    }
+  .pokemon-main .pokemon-stats,
+    .pokemon-head-split > .pokemon-typechart {
+      grid-row: 1 / 4;
+      contain: size;
+      min-height: 240px;
+      max-width: none;
+      overflow: auto;
+    }
+}
+
+.pokemon-sprite-col .pokemon-title { align-self: stretch; }
+
+.pokemon-title-row .pokemon-title { flex: 1 1 0; min-width: 0; }
+
+@media (min-width: 701px) {
+  .pokemon-sprite-col .pokemon-title-row { grid-column: 1; grid-row: 1; }
+}
+
+/* ---- The Male / Female button sits on the right edge of the sprite column
+   (the same line), not right beside the name / the type badges. The name row
+   and the types row are as wide as the column; the name and the badges keep
+   their place, the button goes to the right end. ---- */
+.pokemon-sprite-col .pokemon-title-row,
+.pokemon-sprite-col .types-col {
+  width: 100%;
+  box-sizing: border-box;
+  justify-self: stretch;
+}
+
+/* The gender toggle: one square button (♂ default, click → ♀) in the
+   bottom corner of the column. Shown only on gendered species. */
+.pokemon-side .gender-btn {
+  box-sizing: border-box;
+  width: 28px; height: 28px; min-width: 0;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1rem; line-height: 1;
+  border-radius: 6px;
+  align-self: flex-end;
+}
+
+.form-btn:has(.form-btn-inner) { box-sizing: border-box; width: 120px; }
+
+/* ---- Mobile polish (backlog §33): centre the evolution / forms blocks and
+   keep buttons whole on phone widths ------------------------------------- */
+@media (max-width: 700px) {
+  .pokemon-side { display: flex; flex-direction: column; align-items: center; width: 100%; }
+  .pokemon-side .form-toggle { justify-content: center; width: 100%; min-width: 0; }
+}
+
+@media (max-width: 380px) {
+  .form-btn-inner { min-width: 0; }
+}
+
+/* ---- Pokémon page: game dropdown + Shiny toggle share the left side ---- */
+.game-shiny-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* Phones: game select on its own line, Shiny (left) and Save (right) below */
+@media (max-width: 600px) {
+  .game-fav-row.has-shiny > .toggle-row {
+      flex: 0 0 100%;
+      width: 100%;
+      justify-content: space-between;
+      gap: 10px 12px;
+      margin: 0 0 10px;
+    }
+  .game-fav-row.has-shiny .game-shiny-group { display: contents; }
+  .game-fav-row.has-shiny .game-select-wrap { flex: 0 0 100%; width: 100%; }
+  .game-fav-row.has-shiny .toggle-row .shiny-toggle,
+    .game-fav-row.has-shiny > .toggle-row > .fav-toggle {
+      margin: 0;
+      padding: 0;
+      white-space: nowrap;
+    }
+}
+
+/* Phones: larger Pokémon sprite */
+@media (max-width: 700px) {
+  .pokemon-sprite-col .pokemon-sprite,
+    .pokemon-sprite-col .pokemon-sprite.non-square {
+      width: min(100%, 320px);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      max-width: none;
+    }
+  .pokemon-sprite-col .no-shiny-sprite { width: min(100%, 320px); min-height: 240px; }
+}
+
+/* Phones: Pokémon name centred */
+@media (max-width: 700px) {
+  .pokemon-sprite-col .pokemon-title-row {
+      width: 100%;
+      justify-self: stretch;
+      justify-content: center;
+    }
+  .pokemon-head-split .pokemon-sprite-col .pokemon-title,
+    .pokemon-sprite-col .pokemon-title {
+      max-width: none;
+      text-align: center;
+    }
+  .pokemon-title-row .pokemon-title { flex: 1 1 auto; }
+}
+
+/* Phones: bigger type badges, square gender button */
+@media (max-width: 700px) {
+  .pokemon-sprite-col .types-row .type-badge {
+      font-size: 1.05rem;
+      padding: 6px 18px;
+      margin: 0 4px 4px;
+    }
+  .pokemon-sprite-col .types-row {
+      min-height: 44px;
+    }
+  .pokemon-sprite-col .types-row .gender-btn {
+      box-sizing: border-box;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      aspect-ratio: 1 / 1;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      line-height: 1;
+      border-radius: 8px;
+    }
+}
+
+@media (max-width: 700px) {
+  body .pokemon-side .form-grid { width: 100%; max-width: 100%; }
+  body .pokemon-side .form-btn:has(.form-btn-inner) {
+      width: calc(50% - 3px);
+      padding: 8px 6px;
+      font-size: 0.95rem;
+    }
+  body .pokemon-side .form-sprite { width: 104px; height: 104px; }
+}
+
+/* Shiny / Save next to the title: only on phones, where the copies under
+   the game dropdown are hidden */
+.title-toggles { display: none; }
+
+@media (max-width: 600px) {
+  .game-fav-row.has-shiny > .toggle-row .shiny-toggle,
+    .game-fav-row.has-shiny > .toggle-row > .fav-toggle { display: none; }
+  .pokemon-sprite-col .pokemon-title-row { justify-content: space-between; }
+  .pokemon-sprite-col .pokemon-title-row .pokemon-title { text-align: left; }
+  .title-toggles {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      flex: none;
+    }
+  .title-toggles .shiny-toggle,
+    .title-toggles .fav-toggle { margin: 0; padding: 0; white-space: nowrap; }
+}
+
+@media (max-width: 700px) {
+  .pokemon-sprite-col .types-row .shiny-btn {
+      width: 44px; height: 44px; min-width: 44px;
+      padding: 0;
+      font-size: 1.3rem;
+      border-radius: 8px;
+    }
+}
+
+/* base.css's generic `.pokemon-head { display: flex; ... }` loads after this
+   file and has the same specificity as `.pokemon-head-split`, so it was winning
+   and turning the header grid into a flex row. The extra `.pokemon-top >` makes
+   the grid win regardless of load order. */
+@media (min-width: 701px) {
+  .pokemon-top > .pokemon-head-split {
+    display: grid;
+    align-items: start;
+    gap: 8px 28px;
+  }
+}

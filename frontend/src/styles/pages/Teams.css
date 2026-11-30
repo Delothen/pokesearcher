@@ -1,0 +1,23 @@
+/* a row of actions (Log in + Sign up) inside an auth-card */
+.auth-card-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* An unsaved team in progress, listed on My Teams so the user can see their
+   work was kept. */
+.team-card-draft { border-style: dashed; margin-bottom: 14px; }
+
+.team-draft-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: middle;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}

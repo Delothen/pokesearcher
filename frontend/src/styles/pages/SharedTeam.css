@@ -1,0 +1,30 @@
+.shared-team-rate {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.shared-team-rate .star {
+  border: none;
+  background: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--border);
+  cursor: pointer;
+  padding: 0 1px;
+}
+
+.shared-team-rate .star:hover { color: var(--accent-2); }
+
+.shared-team-rate .star-on { color: var(--accent-2); }
+
+.shared-team-rate-count {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.shared-team-by {
+  color: var(--muted);
+  margin: 0 0 18px;
+}

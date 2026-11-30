@@ -1,0 +1,138 @@
+import { api, type TeamMember } from '../api/client';
+import { cap, genderForm } from './shared';
+
+// The text format Pokémon Showdown's team importer accepts. Each Pokémon is a
+// block, separated by a blank line:
+//
+//   Charizard (F) @ Choice Band
+//   Ability: Blaze
+//   Level: 50
+//   Shiny: Yes
+//   Tera Type: Fire
+//   EVs: 252 Atk / 4 SpD / 252 Spe
+//   Adamant Nature
+//   IVs: 0 SpA
+//   - Flamethrower
+//   - Dragon Pulse
+//
+// Showdown matches names case-insensitively, so a PokéAPI slug ("charizard")
+// imports as "Charizard" without issue. Only the lines the member actually has
+// are written, so a bare name still exports as a minimal `Name, L50` block
+// that Showdown fills in for you.
+//
+// IV / EVs are in Showdown's stat order: HP, Atk, Def, SpA, SpD, Spe.
+const STAT_ORDER = 6;
+const STAT_LABELS = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
+
+function abilityName(
+  ability?: string,
+  hidden?: boolean,
+  defaultAbility?: { name: string; is_hidden?: boolean }[],
+): string | null {
+  const name = (ability || '').replace(/-/g, ' ').trim();
+  if (name) return name;
+  // Fall back to the Pokémon's default (non-hidden) ability.
+  const def = (defaultAbility || []).find((a) => !a.is_hidden);
+  return def ? def.name.replace(/-/g, ' ') : null;
+}
+
+export async function teamToShowdown(
+  members: (TeamMember | null)[],
+): Promise<string> {
+  const filled = (members || []).filter(
+    (m): m is TeamMember => Boolean(m && m.name),
+  );
+  if (filled.length === 0) return '';
+
+  // Fetch each member's detail in parallel, for its default ability (used
+  // when the member has no explicitly chosen one). The backend caches these
+  // lookups, so a handful of calls is cheap.
+  const details = await Promise.all(
+    filled.map(async (m) => {
+      try {
+        return await api.pokemon(m.name);
+      } catch {
+        return null;
+      }
+    }),
+  );
+
+  return filled
+    .map((m, i) => {
+      const detail = details[i];
+      const lines: string[] = [];
+      const level = m.level && m.level >= 1 ? m.level : 50;
+
+      // Line 1: "Species (M) @ Item". Showdown's importer reads the item from
+      // here (there is no "Item:" line) and the gender as "(M)" / "(F)".
+      const gf = genderForm(m.name);
+      let species = m.name
+        .split('-')
+        .map(cap)
+        .join('-');
+      let gender = '';
+      if (gf) {
+        // Meowstic / Indeedee / Basculegion: Female is the "-F" forme
+        species = gf.female ? gf.other.replace(/-male$/, '-F') : gf.other.replace(/-female$/, '');
+        species = species.split('-').map(cap).join('-');
+        if (gf.female) species = species.replace(/-f$/i, '-F');
+      } else if (m.gender === 'male' || m.gender === 'female') {
+        gender = m.gender === 'female' ? ' (F)' : ' (M)';
+      }
+      const item = (m.item || '').replace(/-/g, ' ').trim();
+      // a nickname goes first, the species in brackets: "Nick (Species) (F)"
+      const nick = (m.nickname || '').replace(/[()@]/g, '').trim();
+      lines.push(
+        (nick ? nick + ' (' + species + ')' : species) + gender +
+          (item ? ' @ ' + item : ''),
+      );
+
+      const ability = abilityName(
+        m.ability, m.hidden, detail?.pokemon?.abilities,
+      );
+      if (ability) lines.push('Ability: ' + ability);
+      lines.push('Level: ' + level);
+      if (m.shiny) lines.push('Shiny: Yes');
+      if (m.tera_type) lines.push('Tera Type: ' + cap(m.tera_type));
+
+      // Showdown only reads labelled stats ("252 HP / 4 Atk"), and it
+      // defaults EVs to 0 and IVs to 31, so write what differs from that.
+      const evs = (m.evs || []).slice(0, STAT_ORDER);
+      const evText = evs
+        .map((v, k) => (v ? v + ' ' + STAT_LABELS[k] : ''))
+        .filter(Boolean);
+      if (evText.length) lines.push('EVs: ' + evText.join(' / '));
+
+      if (m.nature) lines.push(cap(m.nature) + ' Nature');
+
+      // This app treats an unset IV as 0, so zeros are written explicitly.
+      const ivs = (m.ivs || [0, 0, 0, 0, 0, 0]).slice(0, STAT_ORDER);
+      while (ivs.length < STAT_ORDER) ivs.push(0);
+      const ivText = ivs
+        .map((v, k) => (v !== 31 ? v + ' ' + STAT_LABELS[k] : ''))
+        .filter(Boolean);
+      if (ivText.length) lines.push('IVs: ' + ivText.join(' / '));
+
+      for (const mv of (m.moves || [])) {
+        const name = mv.replace(/-/g, ' ').trim();
+        if (name) lines.push('- ' + name);
+      }
+
+      return lines.join('\n');
+    })
+    .join('\n\n');
+}
+
+// Write `text` out to the user's downloads folder as a `.txt` file they can
+// paste into Showdown's "Import team" box (or open directly).
+export function downloadText(filename: string, text: string) {
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

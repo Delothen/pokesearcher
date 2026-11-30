@@ -1,0 +1,85 @@
+/* Favourites */
+.fav-category { margin-bottom: 20px; }
+
+.fav-category h3 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+  color: var(--accent);
+  text-transform: capitalize;
+}
+
+.fav-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.fav-item {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+  position: relative;
+}
+
+.fav-item:hover { border-color: var(--accent); }
+
+.fav-item img,
+.fav-item img.fav-card-img {
+  display: block;
+  width: 100%;
+  height: 96px;
+  margin: 0 auto;
+  object-fit: contain;   /* keep the sprite's aspect ratio, never squish */
+  image-rendering: pixelated;
+}
+
+.fav-item { padding-top: 28px; }
+
+.fav-link {
+  display: block;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.fav-name {
+  display: block;
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+/* ---- Moves: game buttons on the left, Favourite slider top right ---- */
+
+/* ---- Heading row: title on the left, Favourite slider on the right ---- */
+
+/* ---- Items: small pixel-art sprites in the Favourites list ---- */
+.fav-item img.fav-item-img {
+  width: auto;
+  height: 64px;
+  max-width: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+@media (max-width: 600px) {
+    /* Favourites */
+  .fav-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+
+/* The labels of an evolution arrow for each game: only the selected game's
+   group is shown. */
+
+/* Favourites search: hidden items / groups stay hidden whatever their
+   display is, and each suggestion says what kind of favourite it is */
+.fav-item[hidden], .fav-category[hidden], .fav-search-wrapper[hidden] {
+  display: none !important;
+}
+
+/* Saved cards: the game a save belongs to */
+.fav-game {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

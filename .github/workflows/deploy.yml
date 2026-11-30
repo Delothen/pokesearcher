@@ -1,0 +1,89 @@
+name: Deploy to production
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:   # a "Run workflow" button on the Actions tab, for
+                       # manual redeployment attempts
+
+concurrency:           # only one deployment at a time
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10  # the frontend build takes a little while
+    steps:
+      - uses: actions/checkout@v4
+
+      # The frontend is a React single-page app. It is built here, in CI,
+      # where Node.js is available; the production VM only runs Python. The
+      # build writes the bundle into backend/pokedex/static/dist, which the
+      # Django server then collects (collectstatic) and serves via WhiteNoise.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build the frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Send the code to the production server and run deploy.sh
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SITE_HOST: ${{ secrets.SITE_HOST }}
+        run: |
+          # If the `tar | ssh` pipe breaks on either end, fail the step (a
+          # partial transfer would leave the VM half-deployed).
+          set -o pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          # The site's public hostname is a secret too, so it is not in the
+          # repo. It travels to the VM as a file inside the archive (this
+          # file exists only in the CI workspace, never in git); deploy.sh
+          # writes it into /etc/pokesearcher/env.
+          case "$SITE_HOST" in
+            *[!A-Za-z0-9.-]*) echo "SITE_HOST must be a bare hostname" >&2; exit 1 ;;
+          esac
+          printf '%s\n' "$SITE_HOST" > site_host
+
+          # Ship the working tree (not `git archive`): the built bundle lives
+          # in backend/pokedex/static/dist, which is gitignored, so it is not
+          # part of the commit. Exclude the local dev directories that the VM
+          # does not need. `tar -cf -` creates the archive on stdout (GNU
+          # format, what the VM's tar reads); the pipe sends it over ssh.
+          #
+          # The ssh client options below keep a flaky VM from hanging the
+          # whole step: ConnectTimeout bounds the initial handshake, and
+          # ServerAliveInterval/CountMax make a live-but-quiet connection die
+          # after ~60s of silence (instead of idling until the job's 10-minute
+          # limit, which leaves the VM in a broken state). A failed deploy then
+          # shows a clear ssh error, and a re-run (push to main, or the
+          # workflow_dispatch button) recovers it.
+          tar -cf - \
+              --exclude='frontend/node_modules' \
+              --exclude='backend/.venv' \
+              --exclude='backend/db.sqlite3' \
+              --exclude='backend/pokedex/data/.bulbapedia_cache' \
+              --exclude='.git' \
+              --exclude='**/__pycache__' \
+              . |
+          ssh -i ~/.ssh/deploy -p "$SSH_PORT" \
+              -o ConnectTimeout=15 \
+              -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+              -o BatchMode=yes \
+              "$SSH_USER@$SSH_HOST" \
+            'set -e; dir=$(mktemp -d); trap "rm -rf $dir" EXIT; tar -x -C "$dir"; bash "$dir/deploy.sh"'

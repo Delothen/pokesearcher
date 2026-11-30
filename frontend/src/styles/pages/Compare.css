@@ -1,0 +1,279 @@
+.compare-form .vs { font-weight: 800; color: var(--accent-2); }
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+  .compare-grid { grid-template-columns: 1fr; }
+}
+
+/* ---- Sliders: Favourite (big, above the search row) and Shiny ---- */
+.fav-slot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;   /* sits above the Search / Compare button */
+  gap: 8px 28px;
+}
+
+@media (max-width: 600px) {
+  .compare-form .vs { flex: 1 1 100%; text-align: center; line-height: 1; }
+  .fav-slot { justify-content: flex-start; }
+}
+
+/* #5 the Luxury Ball top lines are double height: see --strips-h */
+
+/* #11 compare suggestion boxes match their input width */
+.compare-form .sug-wrap { position: relative; flex: 1 1 200px; }
+
+.compare-form .sug-wrap input[type="text"] { width: 100%; flex: none; }
+
+.compare-form .suggestions { width: 100%; box-sizing: border-box; }
+
+/* Compare results: two full cards side by side. min-width: 0 lets a card
+   shrink to its column instead of being stretched by its moves table. */
+.compare-grid > .pokemon-card { min-width: 0; }
+
+.compare-grid .moves-list { overflow-x: auto; }
+
+/* Compare: the Pokémon / Moves buttons and the favourite slider share a row. */
+.compare-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 12px;
+}
+
+.compare-top .sub-tabs { margin-bottom: 0; }
+
+.compare-top .fav-slot { margin: 0; }
+
+/* On a phone the Favourite slider moves up beside the "Compare" title and the
+   option buttons drop to their own row below. .compare-top stops being a box
+   (display: contents) so its two children line up with the title. */
+@media (max-width: 640px) {
+  .compare-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0 16px;
+      margin-bottom: 12px;
+    }
+  .compare-head h1 { order: 1; margin: 0 0 8px; }
+  .compare-top { display: contents; }
+  .compare-top .fav-slot { order: 2; margin: 0 0 8px; justify-content: flex-end; }
+  .compare-top .sub-tabs { order: 3; flex: 1 1 100%; }
+}
+
+.compare-grid { gap: 14px 16px; }
+
+.compare-grid > .cmp-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-row: span var(--cmp-rows, 5);
+  row-gap: 14px;
+  align-content: start;
+}
+
+.cmp-card > .cmp-controls { grid-row: 1; }
+
+.cmp-card > .cmp-head { grid-row: 2; }
+
+.cmp-card > .cmp-stats { grid-row: 3; }
+
+.cmp-card > .abilities-section,
+.cmp-card > .move-effect-box { grid-row: 4; }
+
+.cmp-card > .nature-effect-box { grid-row: 3; }
+
+.cmp-card > .moves-section { grid-row: 5; }
+
+.cmp-card > .type-chart-section { grid-row: 6; }
+
+.cmp-card .move-effect-box { margin-top: 0; }
+
+/* ---- Compare: ability and item cards ----
+   Row 1 is the controls row (Favourite slider), then head, stats and effect
+   like the other cards. */
+.cmp-card.cmp-item > .move-effect-box { grid-row: 4; }
+
+/* ---- Compare cards: slider line under the game buttons ----
+   Pokémon: Shiny on the left, Favourite on the right of the same line.
+   Moves / Abilities / Items have no Shiny slider, so their Favourite slider
+   takes the Shiny slider's place on the left. */
+.cmp-controls .toggle-row { justify-content: space-between; }
+
+.cmp-controls .toggle-row .shiny-toggle,
+.cmp-controls .toggle-row .fav-toggle { margin: 0; white-space: nowrap; }
+
+@media (max-width: 600px) {
+    /* Compare cards: game buttons on one line, sliders on the line below */
+  .cmp-controls .game-select-row { flex-wrap: wrap; align-items: center; }
+  .cmp-controls .toggle-row {
+      flex: 0 0 100%;
+      width: 100%;
+      margin: 0;
+      padding-bottom: 0;
+    }
+}
+
+/* ---- Compare cards: name, types and forms sit below the sprite ---- */
+.cmp-card .pokemon-head {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.cmp-card .pokemon-head > div:not(.no-shiny-sprite) { width: 100%; }
+
+.cmp-card .pokemon-head .types { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+
+.cmp-card .pokemon-head .form-toggle { justify-content: center; }
+
+.cmp-title-row { justify-content: center; }
+
+.cmp-title-row h2 { flex: 0 1 auto; margin: 0; }
+
+/* ---- Compare: the stats sit in their own row under the name / sprite / types
+   (the old layout), as one column of seven rows in the Pokémon page's colours:
+   the six stats, then the total. Not tied to the Pokémon page's .pokemon-stats
+   box, so none of that page's placement rules can move it. ---- */
+.cmp-card > .cmp-stats-col { grid-column: 1; }
+
+.cmp-stats-col .stats { grid-template-columns: 1fr; gap: 6px; }
+
+.cmp-stats-col .stats li {
+  --stat-c: var(--accent);
+  background: color-mix(in srgb, var(--stat-c) 16%, var(--panel-2));
+  padding: 7px 12px;
+  align-items: center;
+}
+
+.cmp-stats-col .stats li b { color: var(--text); }
+
+/* Compare: give each stat row its own colour, same as the Pokémon page.
+   The rule above resets --stat-c to the accent colour with higher specificity
+   than the generic .stats li.stat-* colours, so they are repeated here. */
+.cmp-stats-col .stats li.stat-hp { --stat-c: #e5484d; }
+
+.cmp-stats-col .stats li.stat-attack { --stat-c: #f08a24; }
+
+.cmp-stats-col .stats li.stat-defense { --stat-c: #e0b81a; }
+
+.cmp-stats-col .stats li.stat-special-attack,
+.cmp-stats-col .stats li.stat-special { --stat-c: #3b82f6; }
+
+.cmp-stats-col .stats li.stat-special-defense { --stat-c: #3fae5a; }
+
+.cmp-stats-col .stats li.stat-speed { --stat-c: #e56fb0; }
+
+/* The Nature row: a neutral accent (it affects two stats, not one). */
+.cmp-stats-col .stats li.stat-nature { --stat-c: var(--muted); }
+
+/* The nature picker in the compare card's controls row (label + select). */
+.cmp-nature {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cmp-nature select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  max-width: 150px;
+}
+
+.cmp-nature select:focus { outline: none; border-color: var(--accent-2); }
+
+@media (max-width: 600px) {
+    /* Search row: square Filters icon button beside the input; no Search button. */
+  .search-form:not(.compare-form) { flex-wrap: wrap; }
+  .search-form:not(.compare-form) input[type="text"] {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 46px;
+      padding: 0 14px;
+    }
+}
+
+/* ---- Compare cards: same layout as the Pokémon page ---- */
+.cmp-card .types-col { width: 100%; justify-content: center; }
+
+.cmp-card .types-row .gender-btn,
+.cmp-card .types-row .shiny-btn {
+  box-sizing: border-box;
+  width: 28px; height: 28px; min-width: 0;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1rem; line-height: 1;
+  border-radius: 6px;
+}
+
+.cmp-controls .toggle-row { flex-wrap: nowrap; }
+
+.cmp-controls .game-select-wrap { flex: 1 1 auto; min-width: 0; }
+
+.cmp-controls .game-select-wrap .game-select { width: 100%; }
+
+.cmp-controls .toggle-row .fav-toggle { flex: none; margin: 0; white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .cmp-card .pokemon-sprite {
+      width: min(100%, 320px);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      max-width: none;
+    }
+  .cmp-card .no-shiny-sprite { width: min(100%, 320px); min-height: 240px; }
+  .cmp-card .types-row { min-height: 44px; }
+  .cmp-card .types-row .type-badge {
+      font-size: 1.05rem;
+      padding: 6px 18px;
+      margin: 0 4px 4px;
+    }
+  .cmp-card .types-row .gender-btn,
+    .cmp-card .types-row .shiny-btn {
+      width: 44px; height: 44px; min-width: 44px;
+      font-size: 1.3rem;
+      border-radius: 8px;
+    }
+}
+
+.cmp-game-row { width: 100%; }
+
+.cmp-game-row .toggle-row { flex-wrap: nowrap; width: 100%; }
+
+.cmp-game-row .game-select-wrap { flex: 1 1 auto; min-width: 0; }
+
+.cmp-game-row .game-select-wrap .game-select { width: 100%; }
+
+.cmp-game-row .toggle-row .fav-toggle { flex: none; margin: 0; white-space: nowrap; }
+
+/* Compare-page titles stay on one line; FitTitle shrinks the font to fit. */
+.fit-title {
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.4;
+  padding-bottom: 0.3em;
+}
+
+.cmp-head div:has(> .fit-title) { min-width: 0; }
+
+.fit-title .dex { font-size: min(1rem, 0.7em); }

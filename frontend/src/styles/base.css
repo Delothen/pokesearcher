@@ -1,0 +1,3543 @@
+:root {
+  --bg: #0f1220;
+  --panel: #1a1f35;
+  --panel-2: #222848;
+  --text: #eef1ff;
+  --muted: #9aa3c7;
+  --accent: #ffd23f;
+  --accent-2: #4dd0e1;
+  --danger: #ff6b6b;
+  --danger-hover: #e05252;
+  --border: #2a3050;
+  --on-accent: #1a1a1a;      /* text on yellow buttons */
+  --accent-hover: #dca93b;   /* hover gold (Luxury Ball) */
+  --gender-male: #5b9bd5;    /* ♂ blue */
+  --gender-female: #e879b5;  /* ♀ pink */
+}
+
+html {
+  /* The page canvas. The decorative Poké/Luxury Ball pattern lives on
+     body::behind at z-index:-1 (behind the body), so the solid colour has to
+     sit on <html> — an opaque body background would paint right over it. */
+  background: var(--bg);
+  min-height: 100%;
+}
+
+html.light-mode,
+body.light-mode {
+  --bg: #f0f2f5;
+  --panel: #ffffff;
+  --panel-2: #e8ecf1;
+  --text: #1a1a2e;
+  --muted: #6b7280;
+  --border: #d1d5db;
+  /* Poké Ball theme accents: the red of the background's middle band, not
+     the Luxury Ball gold */
+  --accent: #cc0000;
+  --accent-hover: #a30000;
+  --accent-2: #0b6bcb;       /* links / focus: a blue that reads on white */
+  --on-accent: #ffffff;
+  /* destructive buttons use the same red as the background's middle band */
+  --danger: #cc0000;
+  --danger-hover: #a30000;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* transparent: lets the body::before artwork show through */
+  background: transparent;
+  color: var(--text);
+  line-height: 1.5;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* Top bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 20px;
+  background: var(--panel);
+  border-bottom: 2px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand { font-weight: 800; font-size: 1.15rem; }
+
+.main-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.main-nav a {
+  color: var(--text);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-size: 0.95rem;
+}
+
+.main-nav a:hover { background: var(--accent); color: var(--on-accent); }
+
+/* the "Log in" / username control on the right of the bar, styled to
+   match the nav links so it reads as a button like the rest of the nav */
+.theme-toggle {
+  background: var(--panel-2);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: var(--text);
+}
+
+/* Main content */
+main { padding: 20px; max-width: 1100px; margin: 0 auto; }
+
+h1 { margin-top: 0; }
+
+/* Search */
+.search-wrapper { position: relative; margin-bottom: 24px; }
+
+.search-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.search-form input[type="text"] {
+  flex: 1 1 200px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.search-form button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+/* Suggestions dropdown */
+.suggestions {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 0 0 12px 12px;
+  max-height: 340px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+
+.suggestion-item:hover,
+.suggestion-active {
+  background: var(--panel-2);
+}
+
+.suggestion-item img {
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+/* 3D renders (Zygarde) are smooth artwork, not pixel sprites */
+.suggestion-item img.sprite-3d {
+  image-rendering: auto;
+  object-fit: contain;
+}
+
+.suggestion-item span {
+  font-size: 0.95rem;
+  /* long names ellipsize instead of overflowing the row */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* A move's type badge, in the left slot where a sprite icon would be.
+   Wide enough for the longest type name ("Fighting") so the badge never
+   overflows into the name; a fixed width keeps the names left-aligned. */
+.suggestion-type {
+  width: 66px;
+  display: flex;
+  justify-content: flex-start;
+  flex-shrink: 0;
+}
+
+.suggestion-type .type-badge {
+  font-size: 0.68rem;
+  padding: 3px 7px;
+}
+
+/* Card container */
+.pokemon-card {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+}
+
+/* Game selector row */
+.game-select-row { margin-bottom: 12px; }
+
+.game-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.game-btn {
+  padding: 6px 12px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--btn-bg, var(--panel));
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.game-btn.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+/* Pokemon header */
+.pokemon-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pokemon-head {
+  display: flex;
+  align-items: flex-end;     /* types and forms line up with the sprite's bottom */
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pokemon-sprite {
+  width: auto;
+  height: 112px;
+  max-width: 200px;           /* sprites are cropped to the Pokémon itself */
+  object-fit: contain;
+  flex: 0 0 auto;
+  image-rendering: pixelated;
+}
+
+.dex { color: var(--muted); font-size: 1rem; }
+
+.types { margin-top: 6px; }
+
+.type-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  margin: 0 6px 4px 0;
+  border-radius: 999px;
+  background: var(--accent-2);
+  color: #06222a;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+/* Stats grid */
+.stats {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.stats li {
+  background: var(--panel-2);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.stats li > span { color: var(--muted); }
+
+h3 .stat-total { color: var(--muted); font-weight: 600; }
+
+/* Abilities */
+.abilities-section { margin-top: 16px; }
+
+.ability-list {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ability-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text);
+  gap: 4px;
+}
+
+.ability-row:last-child { border-bottom: none; }
+
+.ability-row:hover { background: var(--panel-2); }
+
+.ability-name { font-weight: 600; }
+
+.hidden-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* Gender symbols are blue (male) / pink (female) everywhere they appear. */
+.gender-male { color: var(--gender-male); }
+
+.gender-female { color: var(--gender-female); }
+
+.ability-effect {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+/* Moves table */
+.moves-section { margin-top: 20px; }
+
+/* The "Moves" heading and anything passed as `headerExtra` (a Save toggle on
+   the Pokémon page) share one line, the toggle pushed to the right. */
+.moves-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.moves-section-head h3 { margin: 0; font-size: 1rem; }
+
+.moves-section-head > :last-child:not(h3) { margin-left: auto; }
+
+.move-search {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.95rem;
+  margin-bottom: 10px;
+}
+
+.moves-list {
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.moves-list::-webkit-scrollbar { width: 8px; }
+
+.moves-list::-webkit-scrollbar-track {
+  background: var(--panel);
+  border-radius: 4px;
+}
+
+.moves-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+.moves-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.moves-table th {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 2px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+
+.moves-table { min-width: 560px; }
+
+.moves-list { overflow-x: auto; }
+
+.moves-table th:nth-child(1) { width: 22%; }
+
+.moves-table th:nth-child(2) { width: 8%; }
+
+.moves-table th:nth-child(3) { width: 14%; }
+
+.moves-table th:nth-child(4) { width: 16%; }
+
+.moves-table th:nth-child(5) { width: 13%; }
+
+.moves-table th:nth-child(6) { width: 9%; }
+
+.moves-table th:nth-child(7) { width: 9%; }
+
+.moves-table th:nth-child(8) { width: 9%; }
+
+/* Pokémon and Compare cards: no Method column, so eight columns (with PP) */
+.moves-table.mon-moves th:nth-child(1) { width: 26%; }
+
+.moves-table.mon-moves th:nth-child(2) { width: 9%; }
+
+.moves-table.mon-moves th:nth-child(3) { width: 16%; }
+
+.moves-table.mon-moves th:nth-child(4) { width: 13%; }
+
+.moves-table.mon-moves th:nth-child(5) { width: 10%; }
+
+.moves-table.mon-moves th:nth-child(6) { width: 9%; }
+
+.moves-table.mon-moves th:nth-child(7) { width: 8%; }
+
+.moves-table.mon-moves th:nth-child(8) { width: 9%; }
+
+.moves-table .type-badge { margin: 0; padding: 2px 8px; font-size: 0.72rem; }
+
+.mm-cat-physical { color: #e0803a; }
+
+.mm-cat-special { color: #5b9bf0; }
+
+.mm-cat-status { color: var(--muted); }
+
+.moves-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.move-link {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.move-link:hover { text-decoration: underline; }
+
+/* Move effect box */
+.move-effect-box { margin-top: 14px; }
+
+.move-effect {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* Natures page: the category filter above the search box (neutral /
+   <stat> up / <stat> down). The select reuses the team-builder's look. */
+
+/* Natures page: the effect card (which stat a nature raises / lowers). */
+.nature-effect-box { margin-top: 14px; }
+
+.nature-stats {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.nature-stat {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  border: 1px solid var(--border);
+}
+
+.nature-stat-up { color: #34d399; border-color: #34d399; }
+
+.nature-stat-down { color: #f87171; border-color: #f87171; }
+
+.nature-stat-none { color: var(--muted); }
+
+/* Type chart and Pokédex data on the Pokémon page */
+.tc-caption { color: var(--muted); font-size: 0.9rem; margin: 0 0 10px; }
+
+/* a short last row (Fairy, Steel...) sits in the middle, not on the left */
+.tc-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tc-cell { display: flex; flex: 0 0 84px; flex-direction: column; align-items: center; gap: 4px; }
+
+.tc-cell .type-badge {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  padding-left: 0;
+  padding-right: 0;
+  font-size: 0.75rem;
+  white-space: nowrap;   /* full type name: Fighting, Electric... */
+}
+
+.tc-mult { font-size: 0.85rem; min-width: 38px; text-align: center; border-radius: 6px; padding: 2px 6px; }
+
+.tc-1 { color: var(--muted); font-weight: 400; }
+
+.tc-x2 { background: #2e7d32; color: #fff; }
+
+.tc-x4 { background: #1b5e20; color: #fff; }
+
+.tc-h { background: #b26a00; color: #fff; }
+
+.tc-q { background: #8a4b00; color: #fff; }
+
+.tc-0 { background: #333; color: #fff; }
+
+/* Compare */
+.sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+
+.sub-tab {
+  padding: 8px 18px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--btn-bg, var(--panel));
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sub-tab.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border: none;
+  border-radius: 6px;
+  background: var(--danger);
+  color: #fff;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+/* Misc */
+.empty { color: var(--muted); }
+
+.saved { color: var(--accent-2); }
+
+/* Type colours */
+.type-normal { background: #a8a878; }
+
+.type-fire { background: #f08030; }
+
+.type-water { background: #6890f0; }
+
+.type-grass { background: #78c850; }
+
+.type-electric { background: #f8d030; color: #333; }
+
+.type-ice { background: #98d8d8; color: #333; }
+
+.type-fighting { background: #c03028; }
+
+.type-poison { background: #a040a0; }
+
+.type-ground { background: #e0c068; color: #333; }
+
+.type-flying { background: #a890f0; }
+
+.type-psychic { background: #f85888; }
+
+.type-bug { background: #a8ac78; }
+
+.type-rock { background: #b8a038; }
+
+.type-ghost { background: #705898; }
+
+.type-dragon { background: #7038f8; }
+
+.type-dark { background: #705848; }
+
+.type-steel { background: #789098; }
+
+.type-fairy { background: #ee99ac; }
+
+@media (max-width: 700px) {
+  .pokemon-sprite { width: auto; height: 88px; }
+  .main-nav a { padding: 6px 10px; font-size: 0.85rem; }
+  .topbar-left { gap: 8px; }
+}
+
+/* Psychic (class name used by PokeAPI) and move categories */
+.type-psychic { background: #f85888; }
+
+.type-stellar { background: #40b5a5; }
+
+.type-shadow { background: #4a3f6b; }
+
+.type-unknown { background: #68a090; }
+
+.type-physical { background: #c92112; }
+
+.type-special { background: #4f5870; }
+
+.type-status { background: #8c888c; }
+
+/* =====================================================================
+   Ball theme
+   Light mode = Poké Ball, dark mode = Luxury Ball.
+   The page "back" is drawn with gradients (fixed to the viewport) so it
+   scales to any screen size instead of stretching a square image.
+   ===================================================================== */
+body { --main-bg: rgba(8, 10, 18, 0.88); --topbar-h: 74px; --strips-h: 48px; }
+
+body.light-mode { --main-bg: rgba(255, 255, 255, 0.92); }
+
+/* ---- page back ---- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* Luxury Ball: black, gold band + gold button.
+     Layers, top to bottom: button face, gold strip, tan ring, band edges. */
+  background:
+    /* yellow / red / yellow strips, drawn on the page back just under the
+       black top bar (they used to hang off the bar itself) */
+    linear-gradient(to bottom,
+      #ffff00 0 31%, #ff0000 31% 69%, #ffff00 69% 100%)
+      0 var(--topbar-h) / 100% var(--strips-h) no-repeat,
+    radial-gradient(circle at 50% 50%,
+      #dba83c 0 48px, #cf9c30 48px 74px,
+      #e3ab3b 74px 97px, transparent 97px),
+    linear-gradient(to bottom,
+      transparent 0 calc(50% - 16px),
+      #e3ab3b calc(50% - 16px) calc(50% + 16px),
+      transparent calc(50% + 16px) 100%),
+    radial-gradient(circle at 50% 50%,
+      #b0a898 0 111px, transparent 112px),
+    linear-gradient(to bottom,
+      #000 0 calc(50% - 26px),
+      #b0a898 calc(50% - 26px) calc(50% - 16px),
+      #e3ab3b calc(50% - 16px) calc(50% + 16px),
+      #b0a898 calc(50% + 16px) calc(50% + 26px),
+      #000 calc(50% + 26px) 100%);
+}
+
+body.light-mode::before {
+  /* Premier Ball: white top and bottom, a pure red band (no black
+     edges), and a button with a white face, a pale ring, and a red
+     outer ring. (Matches the premier.png reference.) */
+  background:
+    radial-gradient(circle at 50% 50%,
+      #ffffff 0 48px, #f0f0f0 48px 73px,
+      #cc0000 73px 96px, transparent 97px),
+    linear-gradient(to bottom,
+      #ffffff 0 calc(50% - 16px),
+      #cc0000 calc(50% - 16px) calc(50% + 16px),
+      #ffffff calc(50% + 16px) 100%);
+}
+
+/* content sits on a panel so text stays readable over the artwork */
+main {
+  background: var(--main-bg);
+  backdrop-filter: blur(4px);
+  border-radius: 16px;
+  padding: 24px;
+  margin: 32px auto 24px;
+  width: min(1100px, calc(100% - 24px));
+  max-width: none;
+}
+
+.site-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 10px 20px;
+  background: #000;
+  border-top: 3px solid #b0a898;
+  text-align: center;
+}
+
+body.light-mode .site-footer {
+  background: #ebebeb;
+  border-top: 4px solid #000;
+}
+
+/* keep the last bit of content clear of the pinned footer */
+body { padding-bottom: 64px; }
+
+/* ---- top bar: Luxury Ball (dark) ---- */
+.topbar {
+  background: #000;
+  border-bottom: none;
+}
+
+/* (the yellow / red / yellow strips now live in body::before) */
+
+/* ---- top bar: Premier Ball (light) ---- */
+body.light-mode .topbar {
+  background: #ffffff;
+  border-bottom: 4px solid #000;
+}
+
+/* brand: icon + name on a pill so the band never runs through the text */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel-2);
+  padding: 5px 16px 5px 8px;
+  border-radius: 8px;      /* same corners as the nav buttons */
+}
+
+.brand img { width: 30px; height: 30px; display: block; }
+
+a.brand { color: inherit; text-decoration: none; }
+
+/* the icon's outline is black, so give it a light edge on the dark bar */
+body:not(.light-mode) .brand img {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px rgba(255, 255, 255, 0.7));
+}
+
+body.light-mode .brand,
+body.light-mode .main-nav a { box-shadow: 0 0 0 2px #000; }
+
+/* theme toggle = the ball for the current mode */
+.theme-toggle {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px #b0a898;
+  transition: transform 0.15s;
+}
+
+.theme-toggle:hover { transform: scale(1.08); }
+
+.theme-toggle img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+}
+
+.theme-toggle .ico-light { display: none; }
+
+body.light-mode .theme-toggle { box-shadow: 0 0 0 3px #000; }
+
+body.light-mode .theme-toggle .ico-light { display: block; }
+
+body.light-mode .theme-toggle .ico-dark { display: none; }
+
+/* the profile picture, right of the theme toggle in the top bar */
+.profile-pic {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--panel-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  overflow: hidden;
+  color: var(--muted);
+  box-shadow: 0 0 0 2px #b0a898;
+  transition: transform 0.15s;
+  /* It's a <Link> now (goes to /profile), not a button — kill the default
+     underline so it reads as the round avatar it always looked like. */
+  text-decoration: none;
+}
+
+body.light-mode .profile-pic { box-shadow: 0 0 0 3px #000; }
+
+.profile-pic:hover { transform: scale(1.08); }
+
+.profile-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+.profile-pic.busy { opacity: 0.6; }
+
+.profile-pic svg { width: 24px; height: 24px; }
+
+/* The "Sign up" button in the top-right when the user is logged out. Styled
+   like the old username button (a flat panel rectangle, not a round pill) so
+   it reads as a nav control; it goes to /register. */
+.profile-pic-signup {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 0.95rem;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+body.light-mode .profile-pic-signup { box-shadow: 0 0 0 2px #000; }
+
+.profile-pic-signup:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+body.light-mode .profile-avatar { box-shadow: 0 0 0 3px #000; }
+
+.profile-name-input {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.profile-name-input:focus {
+  outline: none;
+  border-color: var(--accent-2);
+}
+
+/* A password field with an inline show/hide ("eye") toggle. */
+.profile-pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.profile-pw-wrap .profile-name-input {
+  width: 100%;
+  padding-right: 44px; /* leave room for the eye button */
+}
+
+.profile-pw-toggle {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.profile-pw-toggle:hover { background: var(--panel); color: var(--text); }
+
+.profile-pw-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-pw-rules li {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.profile-pw-rules li.rule-ok { color: var(--accent-2); }
+
+.profile-pw-rules li.rule-bad { color: var(--muted); opacity: 0.7; }
+
+.profile-danger-text {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.site-footer a { color: var(--accent-2); }
+
+body.light-mode .site-footer a { color: #0b6bcb; }
+
+.main-nav { gap: 10px; }
+
+.fav-toggle,
+.shiny-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  font-weight: 700;
+}
+
+.fav-toggle {
+  font-size: 1.25rem;
+  margin: 0 0 14px;
+}
+
+.shiny-toggle {
+  font-size: 1rem;
+  margin: 0 14px 10px 0;
+}
+
+.fav-toggle input,
+.shiny-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.4em;
+  height: 1.3em;
+  border-radius: 999px;
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 2px var(--border);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.toggle-slider::after {
+  content: "";
+  position: absolute;
+  top: 0.2em;
+  left: 0.2em;
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.2s, background 0.2s;
+}
+
+.fav-toggle .toggle-slider { font-size: 1.6rem; }
+
+     /* ~61 x 33 px */
+.shiny-toggle .toggle-slider { font-size: 1.15rem; }
+
+  /* ~44 x 24 px */
+.fav-toggle input:checked ~ .toggle-slider,
+.shiny-toggle input:checked ~ .toggle-slider {
+  background: var(--hover-bg);
+  box-shadow: inset 0 0 0 2px var(--hover-bg);
+}
+
+.fav-toggle input:checked ~ .toggle-slider::after,
+.shiny-toggle input:checked ~ .toggle-slider::after {
+  transform: translateX(1.1em);
+  background: var(--hover-text);
+}
+
+.fav-toggle input:focus-visible ~ .toggle-slider,
+.shiny-toggle input:focus-visible ~ .toggle-slider {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+.game-select-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+}
+
+/* Text that stands in for a missing shiny sprite */
+.no-shiny-sprite {
+  width: 96px;
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 6px;
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.no-shiny-sprite[hidden],
+.pokemon-sprite[hidden] { display: none; }
+
+.lightbox-shiny { margin: 0; }
+
+.lightbox-no-shiny[hidden],
+#lightbox-img[hidden] { display: none; }
+
+@media (max-width: 600px) {
+  .no-shiny-sprite { width: 72px; min-height: 72px; }
+}
+
+/* ================= Mobile / responsive ================= */
+img { max-width: 100%; }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* hamburger button (hidden on wide screens) */
+.nav-toggle {
+  display: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--panel-2);
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-shadow: 0 0 0 2px #b0a898;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.light-mode .nav-toggle { box-shadow: 0 0 0 3px #000; }
+
+.nav-toggle .bar {
+  display: block;
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--text);
+  transition: transform 0.2s, opacity 0.2s;
+}
+
+.nav-toggle:focus-visible {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 3px;
+}
+
+.topbar.nav-open .nav-toggle .bar:nth-child(1) {
+  transform: translateY(8px) rotate(45deg);
+}
+
+.topbar.nav-open .nav-toggle .bar:nth-child(2) { opacity: 0; }
+
+.topbar.nav-open .nav-toggle .bar:nth-child(3) {
+  transform: translateY(-8px) rotate(-45deg);
+}
+
+/* Tabs collapse into the hamburger menu */
+@media (max-width: 960px) {
+  .topbar {
+      flex-wrap: nowrap;
+      padding: 10px 14px;
+    }
+  .nav-toggle { display: flex; }
+  .main-nav {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 2;              /* above the coloured band under the bar */
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 8px;
+      padding: 12px 14px 16px;
+      max-height: calc(100vh - 76px);
+      overflow-y: auto;
+      background: #000;
+      border-bottom: 4px solid #b0a898;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+  body.light-mode .main-nav {
+      background: #cc0000;
+      border-bottom-color: #000;
+    }
+  .topbar.nav-open .main-nav { display: flex; }
+  .main-nav a {
+      display: flex;
+      align-items: center;
+      min-height: 46px;
+      padding: 10px 16px;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+}
+
+/* Phones */
+@media (max-width: 600px) {
+  .topbar-left { min-width: 0; }
+  .brand { font-size: 1rem; padding: 4px 12px 4px 6px; }
+  .brand img { width: 26px; height: 26px; }
+  .theme-toggle, .nav-toggle { width: 42px; height: 42px; }
+  .topbar-actions { gap: 8px; }
+  main {
+      padding: 16px 14px;
+      margin: 28px auto 16px;
+      width: calc(100% - 16px);
+      border-radius: 12px;
+    }
+  h1 { font-size: 1.5rem; }
+    /* search rows: stack the inputs and make the button full width */
+  .search-form { gap: 8px; }
+  .search-form input[type="text"] { flex: 1 1 100%; }
+  .search-form button { flex: 1 1 100%; min-height: 46px; }
+  .sub-tab { flex: 1; padding: 10px 12px; }
+  .game-btn { padding: 8px 12px; }
+  .pokemon-top { flex-direction: column; align-items: stretch; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .moves-table th, .moves-table td { padding: 8px 6px; }
+  .site-footer { padding: 8px 12px; font-size: 0.8rem; }
+  body { padding-bottom: 56px; }
+}
+
+/* =====================================================================
+   Button hover / click colours
+   Poké Ball (light mode): white.
+   Luxury Ball (dark mode): the gold from the middle of the ball
+   (var(--accent-hover), sampled from luxball-icon.png).
+   ===================================================================== */
+body {
+  --hover-bg: var(--accent-hover);
+  --hover-border: var(--accent-hover);
+  --hover-text: var(--on-accent);
+  --btn-bg: var(--panel);
+}
+
+body.light-mode {
+  --hover-bg: #ffffff;
+  --hover-border: #000000;   /* keeps white-on-white buttons visible */
+  --hover-text: var(--on-accent);
+  --btn-bg: var(--panel-2);
+}
+
+/* :active only counts while the pointer is still over the button, so pressing
+   one tab and dragging onto another never leaves two highlighted at once. */
+body .main-nav a:hover,        body .main-nav a:active:hover,
+body .search-form button:hover, body .search-form button:active:hover,
+body .game-btn:hover,          body .game-btn:active:hover,
+body .sub-tab:hover,           body .sub-tab:active:hover,
+body .remove:hover,            body .remove:active:hover,
+body .lightbox-close:hover,    body .lightbox-close:active:hover,
+body .nav-toggle:hover,        body .nav-toggle:active:hover {
+  background: var(--hover-bg);
+  border-color: var(--hover-border);
+  color: var(--hover-text);
+}
+
+body .nav-toggle:hover .bar,
+body .nav-toggle:active:hover .bar { background: var(--hover-text); }
+
+/* No native drag / text selection from the tab-like buttons. */
+.main-nav a, .search-form button, .game-btn, .sub-tab, .remove,
+.lightbox-close, .nav-toggle {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* ---- form toggle (Mimikyu, Aegislash, Minior, Cramorant...) ---- */
+.form-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* Minior: its 8 forms in 2 rows of 4, the label in the middle of the rows */
+.form-toggle-grid { flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.form-toggle-grid { min-width: 0; max-width: 100%; }
+
+/* Up to --form-cols buttons per row (120px each + 6px gaps); on a narrower
+   screen the rest wraps onto more rows instead of running off the page. */
+.form-toggle-grid .form-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: min(100%, calc(var(--form-cols, 4) * 126px));
+}
+
+.form-toggle-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-right: 2px;
+}
+
+/* Sprites that are not square keep their natural aspect ratio instead of
+   being squished into the 96px square; the text beside them shifts over. */
+.pokemon-sprite.non-square {
+  width: auto;
+  max-width: 200px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 700px) {
+  .pokemon-sprite { width: auto; height: 88px; max-width: 150px; }
+}
+
+/* Name sits right under the Shiny toggle, with room before the badges */
+.pokemon-title { margin: 6px 0 16px; }
+
+/* Evolution buttons are links styled like the Form buttons */
+.no-abilities { margin: 4px 0 0; }
+
+/* 3D renders (Legends Z-A, Champions) are not pixel art */
+.pokemon-sprite.smooth,
+.sprite-item img.smooth,
+.lightbox-content img.smooth { image-rendering: auto; }
+
+/* #2 Poké Ball buttons highlight red, not white */
+body.light-mode { --hover-bg: var(--accent); }
+
+   /* the background band red */
+/* a red Remove / Delete button darkens on hover (red-on-red would not change) */
+body.light-mode .remove:hover,
+body.light-mode .remove:active { background: var(--danger-hover); border-color: var(--danger-hover); }
+
+/* #3 search bar: a very transparent red tint on hover in the Poké Ball
+   theme, a very transparent gold tint in the Luxury Ball theme. The tint is
+   a gradient layered over the normal field colour, so it stays readable. */
+body { --search-tint: rgba(220, 169, 59, 0.16); }
+
+        /* Luxury Ball */
+body.light-mode { --search-tint: rgba(204, 0, 0, 0.10); }
+
+ /* Poké Ball */
+.search-form input[type="text"] {
+  transition: background-color 0.15s ease, background-image 0.15s ease;
+}
+
+.search-form input[type="text"]:hover {
+  background-image: linear-gradient(var(--search-tint), var(--search-tint));
+}
+
+/* #7 both sliders the same size */
+.fav-toggle { font-size: 1rem; margin: 0; }
+
+.fav-toggle .toggle-slider { font-size: 1.15rem; }
+
+.shiny-toggle .toggle-slider { font-size: 1.15rem; }
+
+.toggle-row {
+  display: flex; justify-content: space-between;
+  align-items: center; width: 100%; gap: 12px; flex-wrap: wrap;
+}
+
+/* ---- Game Info tab ---- */
+.game-info { display: flex; flex-direction: column; gap: 18px; }
+
+.gi-list { list-style: none; margin: 0; padding: 0; }
+
+.gi-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-2);
+}
+
+.gi-list li:first-child { border-radius: 10px 10px 0 0; }
+
+.gi-list li:last-child { border-radius: 0 0 10px 10px; border-bottom: 0; }
+
+.gi-list li:only-child { border-radius: 10px; }
+
+.gi-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+
+.gi-table th, .gi-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.gi-table th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+/* Search suggestions follow the input width and use one scrolling surface. */
+.search-wrapper > .suggestions {
+  width: calc(100% - 108px);
+  right: auto;
+}
+
+@media (max-width: 640px) {
+  .search-wrapper > .suggestions { width: 100%; }
+}
+
+/* ---- Containers: every section of a Pokémon / move card sits in its own box.
+   In a comparison the two cards share rows (subgrid), so the head, stats,
+   abilities and moves of both sides start and end level with each other. ---- */
+.cmp-section {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.cmp-section > h3 { margin: 0 0 10px; font-size: 1rem; }
+
+.cmp-section .stats { margin: 0; }
+
+.cmp-section .ability-list { border: 0; border-radius: 0; }
+
+.cmp-section .ability-row { padding-left: 0; padding-right: 0; }
+
+.cmp-section .game-select-row,
+.cmp-section .game-buttons { margin-bottom: 0; }
+
+#tab-details > .cmp-section + .cmp-section { margin-top: 14px; }
+
+.cmp-controls .game-buttons + .toggle-row { margin-top: 10px; }
+
+.cmp-section .move-effect { margin: 0; }
+
+/* ---- Nav: the tab you are on is highlighted (same colours as hover)
+        and can't be clicked ---- */
+body .main-nav a.active,
+body .main-nav a[aria-current="page"] {
+  background: var(--hover-bg);
+  color: var(--hover-text);
+  pointer-events: none;
+  cursor: default;
+}
+
+/* =====================================================================
+   Phone polish: one consistent set of rules for narrow screens.
+   ===================================================================== */
+html, body { overflow-x: clip; }
+
+@media (max-width: 600px) {
+    /* 16px inputs: iOS zooms the page in on anything smaller */
+  .search-form input[type="text"],
+    .compare-form input[type="text"] { font-size: 16px; }
+  .pokemon-card { padding: 14px; }
+  .pokemon-head { gap: 12px; }
+  .pokemon-head h2, .pokemon-top h2, .pokemon-title {
+      font-size: 1.3rem;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+  .stats { gap: 8px; }
+  .stats li { padding: 8px 10px; }
+    /* 20+ game buttons: one swipeable row instead of a wall of buttons */
+  .game-buttons {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 6px;
+      padding-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+  .game-buttons .game-btn { flex: 0 0 auto; white-space: nowrap; }
+    
+    
+    
+  
+    /* Compare: four tabs in a 2 x 2 grid */
+  .sub-tabs { flex-wrap: wrap; }
+  .sub-tab { flex: 1 1 calc(50% - 8px); text-align: center; }
+  .cmp-section { padding: 10px; }
+    /* Suggestions never run off the screen */
+  .suggestions { max-height: 50vh; overflow-y: auto; }
+}
+
+@media (max-width: 380px) {
+  main { padding: 14px 10px; }
+  h1 { font-size: 1.3rem; }
+  .brand { font-size: 0.95rem; }
+  .stats { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---- Pokémon lists (abilities, moves): same look as the Moves section
+        of the details page (.moves-list container + a table) ---- */
+.mon-table {
+  width: 100%;
+  min-width: 600px;          /* scrolls sideways on narrow screens */
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.mon-table th {
+  text-align: left;
+  padding: 10px 16px;
+  border-bottom: 2px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  z-index: 1;
+}
+
+/* The Pokémon column has no width: it takes whatever space is left. */
+.mon-table th.mon-col-num { width: 8%; }
+
+.mon-table th.mon-col-sprite { width: 13%; }
+
+.mon-table th.mon-col-type { width: 15%; }
+
+.mon-table th.mon-col-hidden { width: 20%; }
+
+.mon-table td {
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mon-table .mon-num { color: var(--muted); }
+
+.mon-table img.mon-sprite {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.mon-table img.mon-sprite.sprite-3d {
+  image-rendering: auto;
+}
+
+.sprite-ph:not([data-loaded]) {
+  background: var(--ph) center / contain no-repeat;
+}
+.pokemon-sprite.sprite-ph:not([data-loaded]) { min-width: 112px; }
+@media (max-width: 700px) {
+  .pokemon-sprite.sprite-ph:not([data-loaded]) { min-width: 88px; }
+}
+
+.mon-table .type-badge {
+  margin: 0;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+}
+
+.mon-table .hidden-tag { margin-left: 0; }
+
+.mon-table .mon-none { color: var(--muted); }
+
+/* Every sprite is drawn in the same fixed box, whatever the game, form,
+   gender or evolution. The sprites are cropped to the Pokémon, so each one
+   is scaled to fill the box (contain keeps its proportions). */
+.pokemon-sprite,
+.pokemon-sprite.non-square {
+  width: 200px;
+  height: 200px;
+  max-width: none;
+  object-fit: contain;
+}
+
+.no-shiny-sprite { width: 200px; min-height: 200px; }
+
+@media (max-width: 700px) {
+  .pokemon-sprite,
+    .pokemon-sprite.non-square { width: 140px; height: 140px; max-width: none; }
+  .no-shiny-sprite { width: 140px; min-height: 140px; }
+}
+
+/* "Last search" link under the search bar (kept in the server session) */
+.last-search { margin: 10px 0 0; color: var(--muted); }
+
+.last-search a { font-weight: 600; }
+
+/* ---- Game buttons + Favourite slider (Pokémon, Moves, Items) ----
+   The buttons and the slider share one wrapping row. The slider is pushed to
+   the right edge: it sits on the last line of buttons when there is room for
+   it there, otherwise it drops to its own line, still on the right. */
+.game-fav-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+}
+
+.game-fav-row > .fav-toggle {
+  margin: 0 0 10px auto;
+  padding-left: 8px;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .game-fav-row > .fav-toggle { margin: 0 0 8px auto; }
+}
+
+/* ---- Items: small icons shown at a sensible size ---- */
+.pokemon-sprite.item-sprite { width: 96px; height: 96px; max-width: none; }
+
+@media (max-width: 700px) {
+  .pokemon-sprite.item-sprite { width: 72px; height: 72px; }
+}
+
+/* ---- Phones: a slider shares its line with the game buttons ----
+   Moves / Abilities / Items: the (swipeable) game buttons take the free
+   width and the Favourite slider sits at the right end of the same line.
+   Pokémon: buttons on one line, Favourite and Shiny together on the next.
+   Compare cards: the Shiny slider sits on the line of the game buttons.
+   With no game buttons the slider sits on the line of the title. */
+.title-fav-row .pokemon-title { margin: 0 0 10px; }
+
+.title-fav-row { justify-content: space-between; }
+
+@media (max-width: 600px) {
+  .game-fav-row { flex-wrap: nowrap; }
+  .game-fav-row > .fav-toggle { flex: 0 0 auto; margin: 0 0 8px auto; }
+  .game-fav-row .shiny-toggle { margin: 0; }
+    /* Title with no game buttons: slider on the title's line */
+  .title-fav-row { flex-wrap: wrap; }
+  .title-fav-row .pokemon-title { flex: 1 1 0; min-width: 0; margin: 0 0 8px; }
+  .title-fav-row > .fav-toggle { margin: 0 0 8px auto; }
+  .cmp-controls .game-buttons { flex: 0 0 100%; width: 100%; min-width: 0; }
+  .cmp-controls .game-buttons + .toggle-row { margin-top: 8px; }
+}
+
+/* Legends Z-A passive effects: not a link, so no hover highlight */
+.ability-row.passive:hover { background: transparent; }
+
+/* Game Info: boxes laid out like the Details tab */
+.game-info { gap: 14px; }
+
+/* =====================================================================
+   Search filters (Type, Generation, Gender, Form...): static/pokedex/
+   filters.js adds a "Filters" bar above each search box.
+   ===================================================================== */
+.filter-bar { margin: 0; }
+
+.filter-bar[hidden], .filter-panel[hidden] { display: none; }
+
+.filter-toggle, .filter-clear {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--btn-bg, var(--panel));
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.filter-toggle.open,
+.filter-toggle.has-filters { border-color: var(--hover-bg); }
+
+.filter-toggle[hidden] { display: none; }
+
+/* On the search row the button must not take the Search button's look */
+.search-form .filter-toggle {
+  padding: 10px 16px;
+  border: 2px solid var(--border);
+  background: var(--btn-bg, var(--panel));
+  color: var(--text);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.search-form .filter-toggle.open,
+.search-form .filter-toggle.has-filters { border-color: var(--hover-bg); }
+
+.filter-toggle:disabled, .filter-clear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+body .filter-toggle:hover, body .filter-toggle:active,
+body .filter-clear:hover:not(:disabled),
+body .filter-clear:active:not(:disabled) {
+  background: var(--hover-bg);
+  border-color: var(--hover-border);
+  color: var(--hover-text);
+}
+
+.filter-panel {
+  margin: 0 0 12px;
+  padding: 14px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+}
+
+/* The panel wrapper is a full-width, in-flow flex item: because it comes
+   first in the .search-form (which wraps) it takes the whole row ABOVE the
+   button + input, so the card opens above the search row and pushes it down —
+   not a dropdown under the button. (The toggle is a bare inline flex item
+   sitting left of the input on the row itself.) */
+.filter-panel-wrap { flex: 1 1 100%; }
+
+/* The panel only exists when the Filters button has been pressed: closed =
+   display:none. The display:block rules below are scoped to :not([hidden])
+   so they can never override that (a bare later rule with equal specificity
+   would win and leave the panel always showing). */
+.filter-panel-wrap[hidden] { display: none; }
+
+/* Out of a .search-form (e.g. a table header) the wrapper is plain block. */
+.filter-panel-wrap:not([hidden]) { display: block; }
+
+.search-form > .filter-panel-wrap:not([hidden]) { display: block; }
+
+/* dropdowns and "Clear filters" share one wrapping row */
+.filter-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.filter-field {
+  display: flex; flex-direction: column; gap: 4px;
+  flex: 1 1 150px; min-width: 0;
+}
+
+.filter-clear-cell { flex: 0 0 auto; }
+
+.filter-clear-cell .filter-clear { padding: 9px 14px; white-space: nowrap; }
+
+.filter-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.filter-field select {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.filter-field select:hover,
+.filter-field select:focus {
+  background-image: linear-gradient(var(--search-tint), var(--search-tint));
+}
+
+/* A toggle-button field (the natures "Neutral"): styled like a select so it
+   sits in the same row as the dropdowns, but it's a plain on/off button. */
+.filter-toggle-btn {
+  width: 100%;
+  padding: 9px 10px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filter-toggle-btn:hover {
+  background-image: linear-gradient(var(--search-tint), var(--search-tint));
+}
+
+.filter-toggle-btn.has-filters {
+  border-color: var(--accent-2);
+  background-image: linear-gradient(var(--search-tint), var(--search-tint));
+}
+
+/* Type filter: a dropdown of checkboxes, at most 2 ticked */
+.filter-multi { position: relative; }
+
+.multi-btn {
+  width: 100%;
+  padding: 9px 34px 9px 10px;   /* room on the right for the chevron */
+  text-align: left;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 0.95rem;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
+}
+
+/* The Type filter's arrow: the same two-stroke chevron the native selects use
+   (see .me-ability-caret), not a filled triangle — so it reads the same as the
+   other home-page dropdowns. Rotated 45° = down; 225° = up when open. */
+.multi-btn::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 9px;
+  height: 9px;
+  margin-top: -6px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+}
+
+.multi-btn.open::after {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+
+.multi-btn:hover,
+.multi-btn:focus-visible,
+.multi-btn.open {
+  background-image: linear-gradient(var(--search-tint), var(--search-tint));
+}
+
+.multi-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 30;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(320px, 90vw);
+  max-height: 280px;
+  overflow-y: auto;
+  margin-top: 4px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 8px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.multi-list[hidden] { display: none; }
+
+.multi-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.multi-opt:hover { background: var(--panel-2); }
+
+.multi-opt.disabled { opacity: 0.45; cursor: not-allowed; }
+
+.multi-opt input {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--muted);
+  border-radius: 4px;
+  background: var(--panel-2);
+  cursor: pointer;
+}
+
+.multi-opt input:checked {
+  background: var(--hover-bg);
+  border-color: var(--hover-border);
+}
+
+.multi-opt input:checked::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0.5px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--hover-text);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.multi-opt.disabled input { cursor: not-allowed; }
+
+.filter-summary { color: var(--muted); font-size: 0.9rem; margin-bottom: 8px; }
+
+.filter-summary:empty { display: none; }
+
+.suggestion-empty {
+  padding: 12px 14px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 640px) {
+  .filter-toggle { width: 100%; min-height: 44px; }
+  .filter-field { flex: 1 1 calc(50% - 6px); }
+  .filter-clear-cell { flex: 1 1 100%; }
+  .filter-clear-cell .filter-clear { width: 100%; min-height: 44px; }
+}
+
+/* ---- Evolution line (Details tab) ---------------------------------------
+   Pokémon buttons joined by arrows, what makes it evolve above each arrow.
+   The Pokémon you are on is highlighted with the same colours as the nav tab
+   you are on (--hover-bg / --hover-text) and can't be clicked. */
+.evo-tree { overflow-x: auto; padding: 4px 2px 10px; }
+
+.evo-group { display: flex; align-items: center; }
+
+.evo-branches { display: flex; flex-direction: column; gap: 8px; }
+
+.evo-branch { display: flex; align-items: center; }
+
+.evo-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  gap: 2px;
+  min-width: 108px;          /* same box as the Form buttons */
+  padding: 4px 6px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--btn-bg, var(--panel));
+  color: var(--text);
+  text-decoration: none;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.evo-sprite {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  image-rendering: auto;           /* 3D renders are smooth artwork */
+}
+
+/* the 2D pixel sprite, when a form has no 3D render to show */
+.evo-sprite.pixel, .form-sprite.pixel { image-rendering: pixelated; }
+
+body .evo-node:hover, body .evo-node:active {
+  background: var(--hover-bg);
+  border-color: var(--hover-border);
+  color: var(--hover-text);
+}
+
+/* the Pokémon you are on: same look as the active nav tab, not clickable */
+body .evo-node.evo-current,
+body .evo-node[aria-current="true"] {
+  background: var(--hover-bg);
+  border-color: var(--hover-bg);
+  color: var(--hover-text);
+  pointer-events: none;
+  cursor: default;
+}
+
+.evo-node.unavailable { opacity: 0.5; }
+
+/* Gigantamax has no item: the Dynamax logo sits above its arrow */
+.evo-dynamax { width: 26px; height: 22px; object-fit: contain; }
+
+/* the arrow sits level with the middle of the Pokémon button; what makes it
+   evolve is stacked above it (the two 1fr rows keep the arrow centred) */
+.evo-arrow {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+  align-self: stretch;
+  flex: 0 0 92px;           /* same width everywhere, so branches line up;
+                               wide enough for "Friendship" */
+  width: 92px;
+  padding: 0 2px;
+}
+
+.evo-labels {
+  grid-row: 1;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 2px 8px;
+  max-width: 100%;
+  padding-bottom: 2px;
+}
+
+.evo-arrow-glyph { grid-row: 2; }
+
+.evo-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.evo-text { font-weight: 700; font-size: 0.9rem; }
+
+.evo-sub { font-size: 0.66rem; color: var(--muted); }
+
+.evo-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.evo-item img {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* A small icon rendered inline in an arrow label (e.g. the Zygarde Cube). */
+.evo-icon {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+
+.evo-item:hover, .evo-item:focus-visible {
+  background: var(--hover-bg);
+  color: var(--hover-text);
+  outline: none;
+}
+
+/* A fusion's partner Pokémon, under the item that fuses it (e.g. "Zekrom"
+   under the DNA Splicers for Black Kyurem). */
+.evo-partner {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.evo-arrow-glyph::before {
+  content: "\2192";               /* → */
+  font-size: 1.08rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+/* a form that toggles back and forth (Hoopa ⇄ Unbound, Aegislash ⇄ …):
+   a two-headed arrow between the two forms */
+.evo-arrow-glyph.two-way::before {
+  content: "\21c4";               /* ⇄ */
+}
+
+/* the vertical form of the same two-headed arrow (Zygarde 10% ⇄ 50%):
+   the same ⇄ glyph, rotated 90° so it points up and down */
+.evo-arrow-glyph.two-way-v::before {
+  content: "\21c4";               /* ⇄ */
+  display: inline-block;
+  transform: rotate(90deg);
+}
+
+/* narrow screens: the line runs downwards */
+@media (max-width: 600px) {
+  .evo-group, .evo-branch { flex-direction: column; }
+  .evo-branches { align-items: center; }
+  .evo-arrow { display: flex; flex-direction: column; align-items: center; align-self: auto; flex: none; width: auto; padding: 4px 0; }
+  .evo-arrow-glyph::before { content: "\2193"; }
+     /* ↓ */
+  .evo-arrow-glyph.two-way::before { content: "\2195"; }
+}
+
+/* Evolution / Form changing badges on an item's page */
+.type-badge.item-tag { color: #fff; }
+
+.type-badge.item-tag-evolution { background: #2e9d5b; }
+
+.type-badge.item-tag-form { background: #8a5bd6; }
+
+/* small sprite above each form's button */
+.form-btn.unavailable { opacity: 0.5; filter: grayscale(1); }
+
+.form-sprite {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.form-sprite.smooth, .evo-sprite.smooth { image-rendering: auto; }
+
+/* The evolution lines (main line, regional forms, form lines) in a grid of
+   at most 3 columns; the column count is set inline by EvolutionTree. */
+.evo-lines {
+  display: grid;
+  gap: 14px 28px;
+  justify-content: start;
+  align-items: start;
+}
+
+.evo-line { min-width: 0; }
+
+/* types with the Male / Female buttons right under them */
+.types-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* One line under the sprite: the type badges sit dead-centre, the gender
+   toggle pinned to the left edge. The button is taken out of flow (positioned
+   at the row's edge) and only the badges are in flow, so the badges stay
+   centred no matter which buttons are present — a Pokémon with no gender
+   split leaves nothing to shove them off-centre. (A CSS grid would do the
+   same, but a lone item lands in the first column, which is how the badges
+   used to stack.) */
+.types-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+}
+
+.types-row .types {
+  margin-top: 0;
+  width: 100%;
+  justify-content: center;
+}
+
+.types-row .gender-btn {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.types-col .form-toggle { margin-top: 0; justify-content: center; }
+
+.pokemon-side .evolution-section h3 { margin: 0 0 6px; line-height: 1; }
+
+.stats li.stat-hp { --stat-c: #e5484d; }
+
+.stats li.stat-attack { --stat-c: #f08a24; }
+
+.stats li.stat-defense { --stat-c: #e0b81a; }
+
+.stats li.stat-special-attack, .stats li.stat-special { --stat-c: #3b82f6; }
+
+.stats li.stat-special-defense { --stat-c: #3fae5a; }
+
+.stats li.stat-speed { --stat-c: #e56fb0; }
+
+/* "Forms" sits on its own line above the buttons, level with the name's top */
+.form-toggle .form-toggle-label {
+  flex: 0 0 100%;
+  margin: 0 0 4px;              /* + the 6px gap = the Evolution title's spacing */
+  line-height: 1;
+  /* same size, weight and colour as the Evolution title */
+  font-size: 1.17em;
+  font-weight: 700;
+  color: inherit;
+}
+
+.evo-special, .evo-special:visited { color: inherit; text-decoration: none; }
+
+.evo-sub.evo-special { text-decoration: underline; }
+
+@media (min-width: 701px) {
+  .pokemon-abilities { grid-column: 3; grid-row: 1 / 4; align-self: start; margin-top: 0; }
+  .pokemon-side .evolution-section { width: 100%; }
+  .pokemon-side .evolution-section h3,
+    .pokemon-side .form-toggle .form-toggle-label { text-align: center; }
+  .pokemon-side .evo-tree { display: flex; flex-direction: column; align-items: safe center; width: 100%; }
+  .pokemon-side .evo-tree { max-width: 100%; }
+}
+
+@media (max-width: 700px) {
+  .pokemon-stats, .pokemon-abilities { margin-top: 12px; max-width: none; width: 100%; }
+}
+
+/* ---- Evolution ring (beside the sprite, lines with many branches: Eevee) -----
+   The first Pokémon sits in the middle, what it evolves into around it, each
+   joined to it by an arrow pointing away from it with what makes it evolve;
+   the Gigantamax form is to the right of it on a dashed line with the Dynamax
+   logo. Everything is placed in percentages of the box (the page script hides
+   the evolutions that are not in the selected game, and greys out the
+   Gigantamax / Mega forms) and sized in cqw, so the ring shrinks with its
+   box. */
+.evo-ring {
+  position: relative;
+  width: min(100%, 620px);
+  margin: 6px auto 12px;
+  container-type: inline-size;
+}
+
+.evo-ring[hidden] { display: none; }
+
+/* The standard evolution arrow glyph on each spoke, rotated by the component */
+.ring-arrow {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.ring-arrow.unavailable { opacity: 0.5; }
+
+.ring-label.unavailable .evo-label { opacity: 0.5; }
+
+.evo-ring .ring-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 0;
+  padding: 1cqw 1.4cqw;
+  gap: 0;
+  font-size: clamp(10px, 2.7cqw, 13px);
+  z-index: 2;
+}
+
+.evo-ring .ring-node .evo-sprite { width: 9.5cqw; height: 9.5cqw; }
+
+.evo-ring .ring-root .evo-sprite { width: 12.5cqw; height: 12.5cqw; }
+
+.ring-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 17cqw;
+  padding: 0.4cqw 0.8cqw;
+  border-radius: 6px;
+  background: var(--panel);     /* hides the arrow under it */
+  text-align: center;
+}
+
+.ring-label .evo-text { font-size: clamp(10px, 2.7cqw, 14px); }
+
+.ring-label .evo-sub { font-size: clamp(8px, 2.1cqw, 11px); text-wrap: balance; }
+
+.ring-label .evo-item img { width: clamp(18px, 5.6cqw, 30px); height: clamp(18px, 5.6cqw, 30px); }
+
+.ring-label .evo-dynamax { width: clamp(20px, 6cqw, 32px); height: auto; }
+
+/* a phone-sized ring: smaller sprites and text so the arrows stay visible */
+@container (max-width: 440px) {
+  .evo-ring .ring-node { font-size: 9px; padding: 0.6cqw 1cqw; }
+  .evo-ring .ring-node .evo-sprite { width: 8cqw; height: 8cqw; }
+  .evo-ring .ring-root .evo-sprite { width: 10.5cqw; height: 10.5cqw; }
+  .ring-label { max-width: 22cqw; padding: 0.3cqw 0.5cqw; }
+  .ring-label .evo-text { font-size: 8px; }
+  .ring-label .evo-sub { font-size: 7px; }
+  /* "Special" alone is still a link to the Game Info tab */
+  .ring-label .evo-sub.evo-special { display: none; }
+  .ring-label .evo-item img { width: 17px; height: 17px; }
+}
+
+/* ---- Zygarde form diagram --------------------------------------------
+   A 2×2 grid of the standard square form cards: the two 10% forms on the
+   top row, the two 50% forms below, each pair joined by its Power-Construct
+   form (→ / ← with the Zygarde Cube) and swapped by the 10% ⇄ 50% arrows
+   (↓ ↑ side by side). Beside the grid, the two Power-Construct forms both
+   evolve into Complete (the "under 50% HP" note between the two arrows), and
+   Complete Mega Evolves into Mega Zygarde toward the edge. */
+.evo-zygarde {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0 12px;
+  padding: 4px 2px;
+  overflow-x: auto;
+}
+
+.zyg-grid {
+  display: grid;
+  grid-template-columns: auto 92px auto;
+  /* the two card rows are 5px taller than the 108px cards, so the arrows
+     between the Power-Construct forms have room and don't touch the cards */
+  grid-template-rows: minmax(113px, auto) auto minmax(113px, auto);
+  align-items: center;
+  justify-items: center;
+}
+
+/* Every card is the same fixed square, so a long name ("…Power Construct")
+   and Mega Zygarde all fit the same box. */
+.zyg-node {
+  width: 108px;
+  min-width: 108px;
+}
+
+.zyg-node .evo-name { overflow-wrap: anywhere; }
+
+/* 2px of space below the top row of cards. */
+.zyg-node-top { margin-bottom: 2px; }
+
+/* 5px of space above the bottom row of cards. */
+.zyg-node-bottom { margin-top: 5px; }
+
+/* The empty centre of the 3×3 grid keeps the arrows in their cells. */
+.zyg-center { width: 0; height: 0; }
+
+/* A form arrow on the grid: 92px wide (same as .evo-arrow), stretched to
+   the cell height so the glyphs sit level with the middle of the cards,
+   with the same gap to the cards the other form trees have. */
+.zyg-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  flex: 0 0 92px;
+  width: 92px;
+  padding: 0 2px;
+}
+
+/* 10% ⇄ Power Construct: the Zygarde Cube above the ⇄ glyph. */
+.zyg-arrow-h { flex-direction: column; gap: 3px; }
+
+/* 10% ⇄ 50%: the ↕ glyph with the Cube to its right. */
+.zyg-arrow-v { flex-direction: row; gap: 3px; }
+
+/* Beside the grid: the two Power-Construct forms both evolve into Complete.
+   The same 3-row grid as the cards, so each arrow lines up with its row and
+   the "under 50% HP" note sits between the two arrows. */
+.zyg-fan {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+  width: 72px;
+  padding: 0 2px;
+}
+
+.zyg-fan .evo-labels {
+  grid-row: 2;
+  align-self: center;
+  /* 10px of clear space on each side, so the arrows above and below it do
+     not touch the note */
+  padding: 10px 0;
+}
+
+/* The single arrow from a Power-Construct form to Complete. */
+.zyg-fan-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.zyg-fan-arrow .evo-arrow-glyph::before {
+  content: "\2192";
+  font-size: 1.08rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+/* The Complete → Mega chain: a horizontal row, Complete nearest the grid. */
+.zyg-right {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+/* narrow screens: the Zygarde diagram runs downwards, like the other trees.
+   2x2 grid: 10% | 50% on top, their Power Construct forms below; the two
+   Power Construct forms both point down to the note, then Complete, Mega. */
+@media (max-width: 600px) {
+  .evo-zygarde {
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow-x: visible;
+    gap: 4px;
+  }
+  .zyg-grid {
+    grid-template-columns: 1fr 48px 1fr;
+    grid-template-rows: auto 44px auto;
+    width: min(100%, 320px);
+  }
+  /* beat the phone-size rule that makes every .evo-node 190px wide */
+  body .evo-zygarde .evo-node.zyg-node {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: 6px 4px;
+    font-size: 0.85rem;
+  }
+  body .evo-zygarde .zyg-right .evo-node.zyg-node { width: 150px; }
+  body .evo-zygarde .zyg-node .evo-sprite { width: 80px; height: 80px; }
+  .zyg-arrow { flex: none; width: auto; padding: 0; }
+
+  .zyg-grid > :nth-child(1) { grid-area: 1 / 1; }   /* 10%      */
+  .zyg-grid > :nth-child(7) { grid-area: 1 / 3; }   /* 50%      */
+  .zyg-grid > :nth-child(2) { grid-area: 2 / 1; }   /* 10% / PC */
+  .zyg-grid > :nth-child(8) { grid-area: 2 / 3; }   /* 50% / PC */
+  .zyg-grid > :nth-child(3) { grid-area: 3 / 1; }   /* 10% PC   */
+  .zyg-grid > :nth-child(9) { grid-area: 3 / 3; }   /* 50% PC   */
+  .zyg-grid > :nth-child(4) { grid-area: 1 / 2; }   /* 10% / 50% */
+  .zyg-grid > :nth-child(6) { grid-area: 3 / 2; }   /* PC / PC  */
+  .zyg-grid > :nth-child(5) { display: none; }
+
+  /* top/bottom pairs: the vertical two-way arrow, Cube to its right */
+  .zyg-arrow-h { flex-direction: row; }
+  .zyg-arrow-h .evo-arrow-glyph.two-way::before {
+    content: "\21c4";
+    display: inline-block;
+    transform: rotate(90deg);
+  }
+  /* left/right pairs: the horizontal two-way arrow, Cube above it */
+  .zyg-arrow-v { flex-direction: column; }
+  .zyg-arrow-v .evo-arrow-glyph.two-way-v::before { transform: none; }
+
+  /* both PC forms -> note -> Complete */
+  .zyg-fan {
+    display: grid;
+    grid-template-columns: 1fr 48px 1fr;
+    grid-template-rows: auto auto auto;
+    width: min(100%, 320px);
+    padding: 0;
+    justify-items: center;
+  }
+  .zyg-fan-arrow:first-child { grid-area: 1 / 1; }
+  .zyg-fan-arrow:last-child { grid-area: 1 / 3; }
+  .zyg-fan .evo-labels { grid-row: 2; grid-column: 1 / -1; justify-self: center; padding: 4px 0; }
+  .zyg-fan-arrow .evo-arrow-glyph::before { content: "\2193"; }
+  .zyg-fan::after {
+    content: "\2193";
+    grid-row: 3;
+    grid-column: 1 / -1;
+    justify-self: center;
+    font-size: 1.08rem;
+    line-height: 1;
+    color: var(--muted);
+  }
+
+  /* Complete down to Mega */
+  .zyg-right { flex-direction: column; }
+}
+
+/* narrow screens, every vertical evolution / form arrow: the item (or
+   Dynamax / icon) sits to the right of the arrow glyph; text stays above. */
+@media (max-width: 600px) {
+  .evo-tree .evo-arrow, .zyg-right .evo-arrow { position: relative; }
+  .evo-tree .evo-arrow .evo-item:not(.evo-move):not(.evo-ability),
+  .evo-tree .evo-arrow .evo-icon,
+  .evo-tree .evo-arrow .evo-dynamax,
+  .zyg-right .evo-arrow .evo-item:not(.evo-move):not(.evo-ability),
+  .zyg-right .evo-arrow .evo-icon,
+  .zyg-right .evo-arrow .evo-dynamax {
+    position: absolute;
+    left: calc(50% + 14px);
+    bottom: 4px;              /* the arrow's bottom padding */
+    display: flex;
+    align-items: center;      /* centre on the glyph's line box ... */
+    height: 1.08rem;          /* ... which is 1.08rem tall */
+  }
+  .evo-tree .evo-arrow img.evo-icon,
+  .evo-tree .evo-arrow img.evo-dynamax,
+  .zyg-right .evo-arrow img.evo-icon,
+  .zyg-right .evo-arrow img.evo-dynamax { height: 19px; bottom: 3px; }
+  /* a second item sits further right */
+  .evo-arrow .evo-label:nth-child(2) .evo-item:not(.evo-move):not(.evo-ability),
+  .evo-arrow .evo-label:nth-child(2) .evo-icon,
+  .evo-arrow .evo-label:nth-child(2) .evo-dynamax { left: calc(50% + 40px); }
+}
+
+/* Necrozma: base | arrow | Dusk Mane / Dawn Wings | arrow | Ultra Necrozma.
+   The base form and Ultra Necrozma span both rows; each fusion has its own
+   two-way arrow on either side. */
+.evo-necrozma {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 12px;
+  padding: 4px 2px;
+  overflow-x: auto;
+}
+
+.necro-grid {
+  display: grid;
+  grid-template-columns: auto 92px auto 92px auto;
+  grid-template-rows: minmax(113px, auto) minmax(113px, auto);
+  align-items: center;
+  justify-items: center;
+}
+
+/* keep the horizontal ⇄ arrow on narrow screens too */
+.necro-grid .evo-arrow {
+  display: grid;
+  flex: none;
+  width: 92px;
+  padding: 0 2px;
+  align-self: stretch;
+}
+
+.necro-grid .evo-arrow-glyph.two-way::before { content: "\21c4"; }
+
+/* ---- Long names shrink to fit (see the useLayoutEffect in
+   PokemonDetail); the Male / Female buttons are just the symbols, in the
+   same row as the type badges. ------------------------------------------- */
+.pokemon-title {
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  /* A line-height > 1 and a small bottom padding keep the descenders of
+     g / y / p from being cut by the overflow: hidden box. */
+  line-height: 1.4;
+  padding-bottom: 0.3em;
+}
+
+.pokemon-title .dex { font-size: min(1rem, 0.7em); }
+
+.types-col {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+
+.types-col .form-toggle { gap: 4px; }
+
+.types-col { position: relative; }
+
+/* ---- Male / Female buttons: small squares right beside the name ---------- */
+.pokemon-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pokemon-title-row .form-toggle {
+  flex: none; flex-wrap: nowrap; gap: 4px; margin: 0;
+}
+
+.cmp-nature-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Search + Filters bar above a Pokémon list (item / ability / move pages) */
+.mon-search-wrapper { margin-bottom: 10px; }
+
+.mon-search-wrapper .search-form { margin: 0; }
+
+/* After a refresh the page first draws the default game / form, then the
+   remembered one is restored. The sprite (and the text that stands in for a
+   missing shiny) stay invisible until that has settled, so nothing flickers. */
+.pokemon-sprite.sprite-pending,
+.no-shiny-sprite.sprite-pending { visibility: hidden; }
+
+.pokemon-title-row .form-toggle { margin-left: auto; }
+
+/* ==========================================================================
+   Shared UI primitives (referenced across pages but defined only here)
+   ========================================================================== */
+
+/* A primary action button (gold). Used as a <button> or a <Link>. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.btn:hover { background: var(--accent-hover); }
+
+.btn:disabled { opacity: 0.55; cursor: default; }
+
+/* A secondary (ghost) action button: outlined, panel fill. */
+.btn-ghost {
+  background: var(--btn-bg, var(--panel));
+  color: var(--text);
+  border: 2px solid var(--border);
+}
+
+.btn-ghost:hover { background: var(--panel-2); border-color: var(--muted); }
+
+.btn-ghost:disabled { opacity: 0.55; cursor: default; }
+
+/* A small button, for rows of card actions. */
+.btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+
+/* A destructive action (e.g. delete account). */
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover { background: var(--danger-hover); }
+
+.btn-danger:disabled { opacity: 0.55; cursor: default; }
+
+/* A centred card for "log in to do this" prompts. */
+.auth-card {
+  max-width: 420px;
+  margin: 24px auto;
+  padding: 28px;
+  text-align: center;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.auth-card > h1 { margin: 0; }
+
+/* The login / register form: styled to match the rest of the site (the
+   inputs mirror the search-bar input; the submit button is the gold .btn). */
+.auth-card form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.auth-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.auth-card input {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 1rem;
+  transition: border-color 0.15s ease;
+}
+
+.auth-card input::placeholder { color: var(--muted); }
+
+.auth-card input:focus {
+  outline: none;
+  border-color: var(--accent-2);
+}
+
+.auth-card button[type='submit'] {
+  padding: 12px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.auth-card button[type='submit']:hover { background: var(--accent-hover); }
+
+.auth-card button[type='submit']:disabled { opacity: 0.6; cursor: default; }
+
+.form-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.auth-alt {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.auth-alt a { color: var(--accent-2); font-weight: 600; }
+
+/* A generic page section wrapper (the pages that aren't the home card). */
+.search-section {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.search-section > h1 { margin: 0 0 18px; }
+
+/* ==========================================================================
+   Team Builder
+   ========================================================================== */
+.team-builder-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.team-builder-head h1 { margin: 0; }
+
+.team-builder-head > .btn { margin-left: auto; }
+
+/* Single column: search bar, name field, actions, six slots, coverage. */
+.team-builder-layout {
+  display: block;
+}
+
+/* The Save toggle in the row: smaller than the big page fav toggles. */
+.team-save-toggle {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.team-save-toggle .toggle-slider { font-size: 1.15rem; }
+
+/* The six-slot grid: all six on one line. */
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+
+.team-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 10px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  min-height: 150px;
+  font: inherit;
+  color: var(--text);
+  text-align: center;
+}
+
+.team-slot-sprite { position: relative; display: block; width: 100%; }
+/* the Pokémon's name shows until its sprite is loaded and trimmed */
+.team-slot-sprite::before {
+  content: attr(data-name);
+  position: absolute; left: 0; right: 0; top: 20px; height: 80px;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; font-size: 0.8rem; color: var(--muted);
+  word-break: break-word;
+}
+.team-slot-sprite:has(img[data-ready])::before { display: none; }
+
+.team-slot-img {
+  width: 100%;
+  height: 80px;
+  margin-top: 20px;  /* clear the gender badge and remove button in the top corners */
+  image-rendering: pixelated;
+  object-fit: contain;
+  opacity: 0;
+}
+.team-slot-img[data-ready] { opacity: 1; }
+
+.team-slot-placeholder {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.team-slot-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.team-slot .types {
+  margin-top: 2px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.team-slot .types .type-badge {
+  margin: 0;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+/* Empty slot: a dashed "add" target. */
+.team-slot-empty {
+  border-style: dashed;
+  cursor: pointer;
+}
+
+.team-slot-empty:hover { border-color: var(--accent); background: var(--panel-2); }
+
+.team-slot-add {
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--muted);
+  height: 64px;
+  display: flex;
+  align-items: center;
+}
+
+.team-slot-empty .team-slot-name { color: var(--muted); font-weight: 600; }
+
+/* Filled slot in the builder: clickable, with a remove control. */
+.team-slot-filled { cursor: pointer; }
+
+.team-slot-filled:hover { border-color: var(--muted); }
+
+.team-slot-active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+
+.team-slot-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.team-slot-remove:hover { background: var(--danger); color: #fff; }
+
+/* Static (non-interactive) slots, e.g. on the teams list / shared page. */
+.team-slot-static { cursor: default; }
+
+.team-slot-static:hover { border-color: var(--border); }
+
+/* Corner badges on a filled slot: gender (top-left), gimmick (bottom-left),
+   the held item's icon (bottom-right). The remove button owns top-right. */
+.team-slot-gender {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+/* Colour-coded like the editor's gender button (needs to beat the muted
+   colour above). */
+.team-slot-gender.gender-male { color: var(--gender-male); }
+
+.team-slot-gender.gender-female { color: var(--gender-female); }
+
+.team-slot-gimmick {
+  position: absolute;
+  bottom: 3px;
+  left: 4px;
+  min-width: 24px;         /* same box as the item icon (24px), icon centred in it */
+  height: 24px;            /* same height as the item icon, so they line up */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: none;
+  border: 0;
+  padding: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+
+.team-slot-gimmick .gimmick-icon { width: 12px; height: 12px; }
+
+.team-slot-item {
+  position: absolute;
+  bottom: 3px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+/* The fusion's Key Item sits in the bottom-left corner (no gimmick there). */
+.team-slot-fusion {
+  left: 4px;
+  right: auto;
+}
+
+/* The per-slot picker. */
+
+/* The per-Pokémon editor: an action line, a main row (sprite | selected
+   moves | IV/EV sliders), then ability + item, then the moves list.
+   Opened by clicking a filled team slot. Styled like the picker. */
+.member-editor {
+  margin-top: 18px;
+  padding: 16px;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.team-msg { margin: 12px 0 0; font-size: 0.92rem; }
+
+.team-msg-ok { color: var(--accent-2); word-break: break-all; }
+
+.team-msg-err { color: var(--danger); }
+
+/* The "log in / create an account to save" prompt for logged-out users. */
+.team-save-prompt {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  box-shadow: 0 0 0 1px var(--border, rgba(128, 128, 128, 0.3));
+}
+
+.team-save-prompt p { margin: 0 0 12px; font-size: 0.95rem; }
+
+.team-save-prompt-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* The live coverage panel: full width under the six slots. */
+.team-builder-coverage {
+  margin-top: 16px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.team-builder-coverage h2 { margin: 0 0 4px; font-size: 1.1rem; }
+
+/* One row per attacking type the team isn't neutral to. */
+.coverage-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coverage-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border-left: 4px solid var(--muted);
+}
+
+.coverage-label {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.coverage-mult {
+  font-size: 0.85rem;
+  font-weight: 700;
+  min-width: 34px;
+  text-align: center;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+/* Reuse the type-chart multiplier colours, plus a left accent per severity. */
+.coverage-weak { border-left-color: var(--danger); }
+
+.coverage-immune { border-left-color: #9aa3c7; }
+
+.coverage-resistant { border-left-color: #4dd0e1; }
+
+.coverage-empty { color: var(--muted); }
+
+/* My Teams list page. */
+.teams-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.team-card {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.team-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.team-card-head h3 { margin: 0; }
+
+.team-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Shared team page. */
+.shared-team-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.shared-team-head h1 { margin: 0; }
+
+.shared-team-actions {
+  margin-bottom: 18px;
+}
+
+.community-team-stars .off { color: var(--border); }
+
+/* The "Share team" two-option menu in the team builder. */
+.team-share-wrap { position: relative; display: inline-block; }
+
+.share-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: transparent;
+}
+
+.share-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 41;
+  min-width: 230px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.share-menu-item {
+  text-align: left;
+  padding: 9px 12px;
+  font-size: 0.92rem;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.share-menu-item:hover { background: var(--panel-2, rgba(127, 127, 127, 0.16)); }
+
+/* Responsive: fewer slots per line on narrow screens. */
+@media (max-width: 1000px) {
+  .team-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .team-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* §31 mobile touch targets. On a phone a finger is about 44px wide, so every
+   control you tap with one gets a larger tap area than it does on a desktop
+   (a mouse needs only a few pixels). These are the controls that were
+   measuring under 44px: the game / form buttons, the detail-page tabs, the
+   search boxes and the filter dropdowns. Padding (not width) grows, so a
+   button stays as wide as its label and just gets taller. */
+@media (max-width: 600px) {
+  .game-btn { padding: 13px 12px; }
+  .sub-tab { padding: 14px 12px; }
+  input[type="search"],
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    select {
+      min-height: 44px;
+    }
+}
+
+/* ---- Natures page: the mint sits to the right of the effect ------------ */
+
+/* ---- Every evolution / form card is the same width; long names wrap ----- */
+.evo-node:not(.ring-node):not(.zyg-node) {
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+.evo-name, .form-btn-inner .form-label {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* ---- §9.4: column titles are centred in their column site-wide ----------
+   (the member editor's tables already were). The first column — the long
+   text one (Move / Pokémon / Location / Game) — stays left-aligned. */
+.moves-table th, .mon-table th, .gi-table th, .me-pick-table th {
+  text-align: center;
+}
+
+.moves-table:not(.me-moves-table) th:first-child,
+.mon-table th.mon-col-name,
+.zmove-table th.zm-col-name,
+.gi-table th:first-child {
+  text-align: left;
+}
+
+@media (max-width: 700px) {
+  .pokemon-side .evolution-section { width: 100%; }
+  .pokemon-side .evolution-section h3,
+    .pokemon-side .form-toggle .form-toggle-label { text-align: center; }
+  .evo-tree { display: flex; flex-direction: column; align-items: safe center; max-width: 100%; }
+  .evo-lines { justify-content: center; justify-items: center; }
+  .evo-group, .evo-branch, .evo-branches { align-items: center; justify-content: center; }
+  .evo-node { min-width: 96px; max-width: 100%; }
+    /* buttons: the label wraps instead of being clipped */
+  .btn, button, .form-btn-inner, .form-btn-inner .form-label {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+    }
+  .form-grid { justify-content: center; max-width: 100%; }
+}
+
+@media (max-width: 380px) {
+  .evo-node { min-width: 84px; padding: 4px; }
+}
+
+/* Where to find it: body cells line up under their centred column titles
+   (the first column, Location, stays left-aligned like its title). */
+.gi-table td:not(:first-child) { text-align: center; }
+
+/* Team builder: slot for a Pokémon that isn't in the selected game. */
+.team-slot-unavailable { background: var(--panel-2); }
+
+.team-slot-unavailable > :not(.team-slot-remove) { opacity: 0.4; filter: grayscale(1); }
+
+.team-slot-remove-warn { background: var(--danger); color: #fff; }
+
+/* The Save / Remove team button shows on desktop and mobile; the filter icon
+   is mobile-only. Remove team (is-saved) is red. */
+.filter-icon, .filter-count { display: none; }
+
+@media (max-width: 600px) {
+  .search-form .search-submit { display: none; }
+  body .search-form .filter-toggle {
+      position: relative;
+      flex: 0 0 46px;
+      width: 46px;
+      height: 46px;
+      min-height: 46px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+  body .search-form .filter-toggle .filter-toggle-text { display: none; }
+  body .search-form .filter-icon { display: block; }
+  body .search-form .filter-count {
+      display: block;
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 18px;
+      padding: 0 4px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: 0.7rem;
+      line-height: 18px;
+      text-align: center;
+    }
+}
+
+/* Confirm dialog (replaces the browser's confirm() popup) */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.confirm-dialog {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  background: var(--panel);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.confirm-title { margin: 0 0 8px; font-size: 1.2rem; }
+
+.confirm-msg { margin: 0 0 20px; color: var(--muted); line-height: 1.4; }
+
+.confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.game-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 8px 36px 8px 14px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--btn-bg, var(--panel));
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.game-select:hover { border-color: var(--accent); }
+
+.game-select:focus { outline: none; border-color: var(--accent-2); }
+
+.game-select option { background: var(--panel); color: var(--text); }
+
+/* The Pokémon page's Game dropdown is always as wide as the widest game name:
+   a hidden copy of that name (same padding and font) sets the width. */
+.game-select-wrap { display: inline-grid; }
+
+.game-select-wrap > * { grid-area: 1 / 1; }
+
+.game-select-wrap .game-select { width: 100%; min-width: 0; }
+
+.game-select-sizer {
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 8px 36px 8px 14px;
+  border: 2px solid transparent;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Team type coverage: damage taken / dealt per slot */
+.ttc { display: flex; flex-direction: column; gap: 18px; }
+
+.ttc h3 { margin: 0 0 2px; font-size: 1rem; }
+
+.ttc-scroll { overflow: visible; max-width: 100%; }
+
+.ttc-table { border-collapse: separate; border-spacing: 3px; font-size: 0.8rem; }
+
+.ttc-table th, .ttc-table td { padding: 0; text-align: center; font-weight: 400; }
+
+.ttc-table .type-badge { display: block; margin: 0; padding: 3px 0; min-width: 40px; font-size: 0.7rem; }
+
+.ttc-table .tc-mult { display: block; min-width: 40px; padding: 4px 0; font-size: 0.8rem; }
+
+.ttc-slot { text-align: left !important; white-space: nowrap; padding: 0 6px 0 2px !important; }
+
+.ttc-slot-num { color: var(--muted); font-weight: 700; }
+
+.ttc-slot-head { text-align: left !important; color: var(--muted); font-weight: 700 !important; }
+
+.ttc-narrow { display: none; }
+
+.ttc-icon { display: inline-block; width: 40px; height: 30px; background-repeat: no-repeat; image-rendering: pixelated; vertical-align: middle; margin: 0 0 0 4px; }
+
+.ttc-img { width: 32px; height: 32px; object-fit: contain; vertical-align: middle; margin: 0 4px; }
+
+.ttc-mon-head .ttc-icon, .ttc-mon-head .ttc-img { display: block; margin: 0 auto; }
+
+@media (max-width: 1000px) {
+  .ttc-wide { display: none; }
+  .ttc-narrow { display: table; margin: 0 auto; }
+  .ttc-narrow .type-badge { min-width: 44px; }
+  .ttc-narrow .tc-mult { min-width: 40px; }
+}
+
+/* taken: a weakness is bad (red), a resist is good (green) */
+.ttc-taken .tc-x2 { background: #b3261e; }
+
+.ttc-taken .tc-x4 { background: #7f1710; }
+
+.ttc-taken .tc-h { background: #2e7d32; }
+
+.ttc-taken .tc-q { background: #1b5e20; }
+
+/* ---- Member editor on a phone: one column, nothing wider than the card ---- */
+@media (max-width: 820px) {
+  .member-editor { padding: 12px; min-width: 0; max-width: 100%; }
+}
+
+/* ---- Moves tables on a phone: every column fits on screen, no sideways
+   scrolling. Fixed layout with percentage columns, smaller type, wrapping
+   move names, and the full "Physical" / "Special" / "Status" word. ---- */
+@media (max-width: 820px) {
+  .moves-table,
+    .me-pick-table,
+    .me-moves-table.mon-moves { min-width: 0; width: 100%; table-layout: auto; }
+  .moves-list, .me-move-list { overflow-x: hidden; }
+  .moves-table th, .moves-table td,
+    .me-pick-table th, .me-pick-table td {
+      padding: 6px 2px;
+      font-size: 0.66rem;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+    }
+  .moves-table .type-badge, .me-pick-table .type-badge {
+      padding: 2px 3px; font-size: 0.58rem; max-width: 100%; box-sizing: border-box;
+    }
+}
+
+/* Tera type: a crystal in the bottom-right corner, coloured by the chosen
+   Tera type. The held item moves left of it when both are present. */
+.team-slot-tera {
+  position: absolute;
+  bottom: 3px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+
+.team-slot-item-shifted { right: 30px; }
+
+.team-slot-gimmick .gimmick-icon { display: block; }
+
+/* Primal Reversion symbol: Omega (Groudon, red) / Alpha (Kyogre, blue). */
+.team-slot-primal {
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.primal-groudon-primal { color: #e8483c; }
+
+.primal-kyogre-primal { color: #4a8ff0; }
+
+.team-slot-gimmick .gimmick-icon { object-fit: contain; width: 12px; height: 12px; }
+
+.team-slot-tera-img { clip-path: none; object-fit: contain; }
+
+/* Showdown item icons (one 24x24 cell of the item sheet) */
+.item-icon {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.suggestion-item .item-icon { flex-shrink: 0; margin: 6px; }
+
+/* Suggestion with a description (items): bold name, effect below it. */
+.suggestion-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.suggestion-item .suggestion-name { font-weight: 700; }
+
+.suggestion-item .suggestion-desc {
+  font-weight: 400;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Table column titles and their cells are left-aligned site-wide (move /
+   ability / mega item Pokémon lists, moves, where-to-find). The member
+   editor's tables keep their centred titles. */
+:is(.moves-table, .mon-table, .gi-table):not(.me-moves-table):not(.me-pick-table):not(.me-stats-table) :is(th, td) {
+  text-align: left;
+}
+
+.mon-table img.mon-sprite { margin: 0; }
+
+.show-mobile { display: none; }
+
+@media (max-width: 640px) {
+  .hide-mobile { display: none; }
+  .show-mobile { display: inline; }
+}
+
+/* Phones: bigger evolution tree and form buttons */
+@media (max-width: 700px) {
+  body .pokemon-side .evo-node {
+      min-width: 190px;
+      padding: 8px 10px;
+      font-size: 1rem;
+    }
+  body .pokemon-side .evo-sprite { width: 120px; height: 120px; }
+  body .pokemon-side .evo-text { font-size: 1.05rem; }
+  body .pokemon-side .evo-sub { font-size: 0.8rem; }
+  body .pokemon-side .evo-arrow { font-size: 1.2rem; }
+}
+
+/* Phones: moves table text scales with the screen width, and the Level and
+   Type columns never wrap */
+@media (max-width: 820px) {
+  .moves-table th, .moves-table td {
+      font-size: clamp(0.56rem, 2.7vw, 0.78rem);
+    }
+  .moves-table .type-badge {
+      font-size: clamp(0.5rem, 2.3vw, 0.68rem);
+      padding: 2px 4px;
+      white-space: nowrap;
+    }
+}
+
+/* Shiny: a square ✨ button in the right corner under the sprite (opposite
+   the gender button), and in the member editor where the toggle used to be */
+.types-row .shiny-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  width: 28px; height: 28px; min-width: 0;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1rem; line-height: 1;
+  border-radius: 6px;
+}
+
+/* Game dropdown spans the full width of the card (Moves / Abilities / Items
+   pages and the Compare cards), with Save at the right end */
+.game-fav-row > .game-select {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  margin: 0 0 10px;
+}
+
+/* Tera crystal drawn in CSS when no downloaded icon exists for the type */
+.team-slot-gimmick .tera-fallback {
+  display: block;
+  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+}
+
+/* Tera gems: 14.375px + 15% */
+.team-slot-gimmick .gimmick-icon.tera-icon { width: 16.5px; height: 16.5px; }
+
+/* Team type coverage (desktop): full type names, table fills the width. */
+.ttc-wide {
+  width: 100%;
+  /* Fixed layout: the Slot column has a set width and the 18 type columns
+     share the rest equally; the table never gets narrower than 18 widest-
+     type-name columns (--ttc-col, measured in TeamTypeCoverage.tsx), and the
+     wrapper scrolls sideways instead of squeezing them. */
+  table-layout: fixed;
+}
+
+.ttc-wide th.ttc-slot-head, .ttc-wide th.ttc-slot { width: 64px; }
+
+.ttc-wide .type-badge { min-width: 0; padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: clip; font-size: 0.525rem; }
+
+
+.ttc-narrow .type-badge { min-width: 0; padding: 3px 8px; white-space: nowrap; }
+
+/* Wide table: every type column is as wide as the widest type name. The
+   hidden sizers share the badge's cell, so the column is at least that wide
+   and the real badge stretches to fill it. */
+.ttc-head-wrap { display: grid; }
+
+.ttc-head-wrap > * { grid-area: 1 / 1; }
+
+.ttc-wide .ttc-sizer { display: none; visibility: hidden; pointer-events: none; width: max-content; justify-self: start; }
+
+/* A locked (single-gender) gender button looks greyed out. */
+.gender-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Fallback for any other number field on the site: the browser's own spinner
+   at least follows the dark / light theme (use <NumberInput> to get the
+   site-coloured arrows). */
+input[type='number'] { color-scheme: dark; }
+
+body.light-mode input[type='number'] { color-scheme: light; }
+
+/* Clickable profile picture + its full-size viewer (profile page and the
+   Community user popup). */
+.avatar-zoom-btn {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.profile-avatar .avatar-zoom-btn { width: 100%; height: 100%; }
+
+.avatar-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.8);
+  cursor: pointer;
+}
+
+.avatar-viewer img {
+  border-radius: 0;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px var(--border);
+}
+
+.avatar-viewer-note {
+  position: absolute;
+  top: 16px;
+  color: #fff;
+  font-size: 0.9rem;
+}

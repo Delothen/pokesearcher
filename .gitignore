@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Runtime caches: rebuilt at runtime, never tracked.
+# NOTE: pokeapi_cache/ is deliberately NOT ignored — it is committed so the
+# production deploy (a git checkout on a no-network VM) ships the full
+# PokeAPI record set that the detail pages read. New entries written at
+# runtime land in the media root copy, not this committed seed.
+backend/pokedex/data/sprite_urls.json
+backend/pokedex/data/extra_checked*.json
+backend/pokedex/data/extra_dex_entries.json
+backend/pokedex/data/extra_mirror_herb.json
+backend/pokedex/data/.bulbapedia_cache/
+
+# Secrets
+.env
+*.env
+
+# Written by the deploy workflow from the SITE_HOST secret; never committed.
+site_host

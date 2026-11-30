@@ -1,0 +1,283 @@
+/* Community Teams tab. */
+.community-teams-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+
+.community-teams-search {
+  flex: 1 1 260px;
+  min-width: 200px;
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.community-teams-search:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.community-teams-select {
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.community-team-card { padding: 16px; }
+
+.community-team-head {
+  align-items: flex-start;
+}
+
+.community-team-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.community-team-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;   /* "by", the avatar + name and the game share one centre line */
+  gap: 0 6px;
+  min-width: 0;
+}
+
+.community-team-meta b { color: var(--text); font-weight: 600; }
+
+.community-team-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.community-team-stars { font-size: 1rem; line-height: 1; display: inline-flex; gap: 3px; }
+
+.community-team-stars .on { color: var(--accent-2); }
+
+.community-team-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: visible;
+  color: var(--muted);
+  font-size: 0;          /* the ★ text is hidden; the shape below is drawn */
+  line-height: 0;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+/* A star drawn as a shape so it sits dead-centre in its box. */
+.community-team-star::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  clip-path: polygon(50% 2%, 62% 36%, 98% 36%, 69% 58%, 80% 94%,
+                     50% 72%, 20% 94%, 31% 58%, 2% 36%, 38% 36%);
+  transform: translateY(0.5px);
+  flex: none;
+}
+
+.community-team-star:hover { border-color: var(--accent-2); }
+
+/* A rated star: filled with the theme's highlight colour. */
+.community-team-star.on {
+  background: var(--hover-bg);
+  border-color: var(--hover-bg);
+  color: var(--hover-text);
+}
+
+/* Phones: the star rating always sits under the username line. */
+@media (max-width: 600px) {
+  .community-team-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .community-team-rating { flex-wrap: wrap; }
+}
+
+/* Phones: bigger boxes (easier to tap), star scaled to fit, never squashed. */
+@media (max-width: 600px) {
+  .community-team-star { width: 30px; height: 30px; }
+  .community-team-star::before { width: 20px; height: 20px; }
+}
+
+.community-team-star:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+/* Anonymous visitors can't rate: the stars are shown dimmed; clicking one
+   sends them to the login page (the same redirect the Favourite toggle uses). */
+.community-team-stars.locked { opacity: 0.55; }
+
+.community-team-rating-num {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.community-team-actions {
+  margin-top: 14px;
+}
+
+/* Community Teams pagination: a row of page tabs under the card list, shown
+   only when the list spans more than one page. */
+.community-teams-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 22px 0 6px;
+}
+
+.pager-btn {
+  min-width: 38px;
+  padding: 8px 12px;
+  font-size: 1rem;
+  line-height: 1;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.pager-btn:hover:not(:disabled) {
+  background: var(--panel-2);
+  border-color: var(--muted);
+}
+
+.pager-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pager-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The "…" that stands in for the skipped middle pages. */
+.pager-ellipsis {
+  min-width: 24px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.pager-tab {
+  min-width: 38px;
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.pager-tab:hover {
+  background: var(--panel-2);
+  border-color: var(--muted);
+}
+
+.pager-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.pager-count {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+/* On a narrow screen the page tabs can overflow, so let them wrap freely. */
+@media (max-width: 480px) {
+  .pager-count { margin-top: 8px; }
+}
+
+@media (max-width: 600px) {
+    /* the community-team stars and the pager tabs: a little bigger to tap */
+  .pager-tab { min-width: 40px; min-height: 40px; }
+}
+
+/* Community: owner chip (avatar + name) and the profile overlay */
+.owner-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.owner-chip:hover b { color: var(--accent); text-decoration: underline; }
+
+.user-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--panel-2);
+  color: var(--muted);
+  box-shadow: 0 0 0 2px var(--border);
+}
+
+.user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.user-avatar svg { width: 62%; height: 62%; }
+
+.user-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.user-overlay .confirm-title { margin: 0; }
+
+.user-overlay-joined { margin: 0; color: var(--muted); }
+
+.owner-chip { min-width: 0; max-width: 100%; vertical-align: baseline; }
+
+.owner-chip b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

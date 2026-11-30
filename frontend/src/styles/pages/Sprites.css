@@ -1,0 +1,231 @@
+/* Favourite button - right aligned */
+.fav-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Sprite grid */
+.sprite-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.sprite-item {
+  background: var(--panel-2);
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.sprite-item:hover { background: var(--border); }
+
+.sprite-item img {
+  width: auto;
+  height: 80px;
+  max-width: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.sprite-label {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+/* Lightbox */
+.lightbox {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.85);
+  align-items: center;
+  justify-content: center;
+  /* covers the whole screen (header and footer too) */
+  padding: 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.lightbox-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 44px 24px 20px;   /* top room for the close button */
+  max-width: 90vw;
+  max-height: 100%;          /* never taller than the space available */
+  min-height: 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+.lightbox-content img {
+  flex: 0 1 auto;
+  min-height: 0;             /* shrinks to fit instead of scrolling */
+  /* Blown up: a set height scales small sprites up, and the width follows
+     from their own aspect ratio (never stretched). */
+  height: min(60vh, 480px);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.lightbox-footer {
+  flex: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.lightbox-label {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.lightbox-close {
+  position: absolute;        /* top right corner of the popup */
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: var(--danger);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sprite-item.no-shiny img { opacity: 0.4; }
+
+.lightbox-footer .fav-toggle { margin: 0; font-size: 1rem; }
+
+.lightbox-no-shiny {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  min-width: 240px;
+  padding: 16px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .sprite-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .lightbox-content { padding: 44px 16px 16px; width: calc(100vw - 24px); }
+  .lightbox-no-shiny { min-width: 0; }
+  .lightbox-footer { justify-content: center; }
+}
+
+/* ---- Sprites: the Shiny slider sits on the same line as the title ---- */
+.sprites-top { align-items: center; }
+
+.sprites-top h2 { margin: 0; }
+
+.sprites-top .shiny-toggle { margin: 0; }
+
+@media (max-width: 600px) {
+    /* Title row: heading left, slider right, wrapping instead of stacking */
+    
+    
+    
+    
+  
+    /* The sprites title and its Shiny slider stay on one line */
+  .pokemon-top.sprites-top {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+    }
+    /* Popup */
+  .lightbox-footer { flex-wrap: wrap; gap: 10px; }
+}
+
+.sprite-item img {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+}
+
+/* Sprites page: the forms sit above the sprite grid on the left, with the
+   "Forms" title on its own line above the buttons (same look as the Pokémon
+   page's title). */
+.sprites-body { display: block; }
+
+.sprites-body .sprite-grid { margin-top: 16px; }
+
+.form-toggle.sprites-form-toggle {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: auto;
+  margin: 16px 0 0;
+}
+
+.form-toggle.sprites-form-toggle + .sprite-grid { margin-top: 12px; }
+
+/* Shiny as a square ✨ button (Sprites page, sprite popup) */
+.shiny-sq-btn {
+  box-sizing: border-box;
+  width: 36px; height: 36px; min-width: 0;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; line-height: 1;
+  border-radius: 8px;
+  margin: 0;
+  flex: none;
+}
+
+.sprite-frame {
+  position: relative;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sprite-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.sprite-item img.loading { opacity: 0; }
