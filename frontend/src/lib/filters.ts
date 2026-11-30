@@ -4,6 +4,7 @@
 
 import type { FilterEntry } from '../api/client';
 export type { FilterEntry } from '../api/client';
+import { GAME_OPTIONS, ANYTHING_GOES } from './games';
 
 const TYPES = ['normal', 'fire', 'water', 'electric', 'grass', 'ice',
   'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock',
@@ -198,6 +199,17 @@ const FIELDS: Record<string, Field[]> = {
           .map((k) => [k, names[k]]);
       },
       test: (e, v) => has(e.it, v),
+    },
+    {
+      id: 'game',
+      label: 'Game',
+      options: (d) => {
+        const found = distinct(d, (e) => asArr(e.gm));
+        return GAME_OPTIONS
+          .filter((o) => o.key !== ANYTHING_GOES && found.indexOf(o.key) !== -1)
+          .map((o) => [o.key, o.label] as [string, string]);
+      },
+      test: (e, v) => has(e.gm, v),
     },
   ],
   // The Favourites page mixes every kind of search in one list.
