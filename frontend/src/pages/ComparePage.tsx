@@ -15,9 +15,10 @@ import {
 import {
   cap, fmtPriority, GAME_GEN,
   genderForm,
+  pageMemory,
 } from '../lib/shared';
 import { noAbilitiesFor, zaPassive } from '../lib/abilities';
-import { WIDEST_GAME_LABEL } from '../lib/games';
+import { WIDEST_GAME_LABEL, ANYTHING_GOES } from '../lib/games';
 import { FilterBar } from '../components/FilterBar';
 import { TypeBadge } from '../components/TypeBadge';
 import { TypeChart } from '../components/TypeChart';
@@ -147,6 +148,15 @@ export function ComparePage() {
     setSearchParams(m === 'pokemon' ? {} : { mode: m });
   };
 
+  // What the filter bar leaves of the current mode's list (tagged with the
+  // mode so a stale list is never shown after switching tabs).
+  const [filtered, setFiltered] = useState<{ mode: string; list: SugItem[] } | null>(null);
+  // The item search starts on the selected game (none for All games / Anything goes).
+  const [startGame] = useState(() => {
+    const g = pageMemory.get('game');
+    return g && g !== ANYTHING_GOES ? { game: g } : undefined;
+  });
+
   const sugList: SugItem[] = useMemo(() => {
     if (mode === 'pokemon')
       return allP.map((p) => ({ name: p.name, sprite: p.sprite, sprite_3d: p.sprite_3d }));
@@ -155,6 +165,8 @@ export function ComparePage() {
     if (mode === 'nature') return allN.map((n) => ({ name: n }));
     return allI.map((n) => ({ name: n }));
   }, [mode, allP, allM, allA, allI, allN]);
+
+  const shownList = filtered && filtered.mode === mode ? filtered.list : sugList;
 
   // The boxes show display names ("Mega Abomasnow"); turn what is typed back
   // into the underlying name before comparing.
@@ -226,7 +238,8 @@ export function ComparePage() {
             key={mode}
             kind={mode}
             items={sugList}
-            onChange={() => {}}
+            defaults={mode === 'item' ? startGame : undefined}
+            onChange={(list) => setFiltered({ mode, list })}
           />
           <CompareInput
             key={'a' + mode}
@@ -237,7 +250,7 @@ export function ComparePage() {
               runCompare(n, resolveName(inpB));
             }}
             placeholder={placeholderFor('A')}
-            items={sugList}
+            items={shownList}
             showSprite={mode === 'pokemon'}
             kind={nameKind(mode)}
           />
@@ -251,7 +264,7 @@ export function ComparePage() {
               runCompare(resolveName(inpA), n);
             }}
             placeholder={placeholderFor('B')}
-            items={sugList}
+            items={shownList}
             showSprite={mode === 'pokemon'}
             kind={nameKind(mode)}
           />
