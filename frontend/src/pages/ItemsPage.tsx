@@ -70,7 +70,7 @@ export function ItemsPage() {
       <NameSearchBox
         kind="item"
         items={list}
-        placeholder="Type an item name…"
+        placeholder="Search for an item…"
         initialValue={q}
         filterDefaults={startGame}
         iconFor={(name) => ITEM_BASE + name + '.png'}
@@ -287,12 +287,6 @@ function ItemCard({ item }: { item: NonNullable<ItemDetail['item']> }) {
             title={item.target_info.title}
             game={gen}
           />
-          <TargetNote
-            kind={item.target_info.kind}
-            mons={item.target_info.mons}
-            game={gen}
-            gameLabel={g?.label || 'this game'}
-          />
         </div>
       )}
 
@@ -307,39 +301,6 @@ function ItemCard({ item }: { item: NonNullable<ItemDetail['item']> }) {
       )}
     </article>
   );
-}
-
-// The line under the "Pokémon affected" table: which of them this item works
-// on in the selected game.
-function TargetNote({
-  kind,
-  mons,
-  game,
-  gameLabel,
-}: {
-  kind: string;
-  mons: Mon[];
-  game: string;
-  gameLabel: string;
-}) {
-  const names = (mons || [])
-    .filter((m) => (m.games || []).indexOf(game) !== -1)
-    .map((m) => cap(m.label || m.name));
-  const intro: Record<string, string> = {
-    evolution: 'this item is used to evolve',
-    mega: 'this item lets these Pokémon Mega Evolve',
-    form: 'this item changes the form of',
-  };
-  const none: Record<string, string> = {
-    evolution: 'this item is not used to evolve any Pokémon',
-    mega: 'this item lets no Pokémon Mega Evolve',
-    form: 'this item does not change the form of any Pokémon',
-  };
-  const text = names.length
-    ? 'In ' + gameLabel + ', ' + (intro[kind] || 'this item works on') + ': ' +
-      names.join(', ') + '.'
-    : 'In ' + gameLabel + ', ' + (none[kind] || 'this item works on no Pokémon') + '.';
-  return <p className="empty">{text}</p>;
 }
 
 // The Z-Moves a Z-Crystal creates, with type / category / power / accuracy
