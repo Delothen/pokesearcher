@@ -566,8 +566,8 @@ def _with_where_games(base, names):
         # without the Bulbapedia crawl
         plain = api._plain_item_name(name)
         spec = api._item_target_spec(plain) or {}
-        for g in ("legends-za", "legends-arceus"):
-            if g in (spec.get("games") or ()):
+        for g in (spec.get("games") or ()):
+            if g in order:
                 games.add(g)
         if plain in api._ZA_EVOLUTION_ITEMS:
             games.add("legends-za")

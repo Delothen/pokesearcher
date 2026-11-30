@@ -1591,7 +1591,9 @@ def _games_of_targets(item):
     if not allowed:
         return item
     games = [g for g in item.get("games") or [] if g["key"] in allowed]
-    if info["kind"] == "mega":
+    if info["kind"] in ("mega", "form"):
+        # a button for every game the item works in, even where PokeAPI has
+        # no text for it (DNA Splicers in Sword / Shield...)
         have = {g["key"] for g in games}
         fallback = [item["sprite"]] if item.get("sprite") else []
         for key, label in MOVE_GAMES:
