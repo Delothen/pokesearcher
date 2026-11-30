@@ -14,6 +14,7 @@ error instead of an HTTP 500.
 """
 
 import json
+import logging
 import os
 import threading
 import time
@@ -455,18 +456,15 @@ def get_held_item_list():
     return out
 
 
-# Games PokeAPI has little or no item data for: their items come from the
-# Bulbapedia locations the Items page already reads.
-_PARTIAL_ITEM_GAMES = {
-    "lets-go-pikachu-lets-go-eevee", "brilliant-diamond-shining-pearl",
-    "legends-arceus", "legends-za", "champions", "scarlet-violet",
-}
+# Games PokeAPI has little or unreliable item data for: their items come only
+# from the Bulbapedia locations the Items page already reads.
+_PARTIAL_ITEM_GAMES = api.FLAVOR_UNRELIABLE_GAMES
 _where_games_started = False
 _where_games_lock = threading.Lock()
 
 
 def _where_games_path():
-    return _data_path("item_games_where2.json")
+    return _data_path("item_games_where4.json")
 
 
 def _read_json(path):
@@ -478,33 +476,56 @@ def _read_json(path):
 
 
 def _build_where_games(names):
-    """Background job: {item: [partial games it is in]} from Bulbapedia,
-    written to disk once every item has been read."""
+    """Background job: {item: [partial games it is in]} from Bulbapedia.
+    Progress is saved as it goes (so the games show up while it runs); the
+    ".done" marker is written only when every item has been read."""
+    log = logging.getLogger(__name__)
     valid = {k for k, _ in api.MOVE_GAMES}
-    out = {}
-    for name in names:
-        try:
-            where = api.fetch_item_where({"name": name})
-        except Exception:
-            where = None
-        if where is None:        # network trouble: try again on a later start
-            return
-        games = [g for g in where if g in valid and g in _PARTIAL_ITEM_GAMES]
-        if games:
-            out[name] = games
     path = _where_games_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(out, f)
-    os.replace(tmp, path)
+
+    def save(data):
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        os.replace(tmp, path)
+
+    out = _read_json(path) or {}
+    failures = 0
+    try:
+        for n, name in enumerate(names, 1):
+            try:
+                where = api.fetch_item_where({"name": name})
+            except Exception:
+                where = None
+            if where is None:        # network trouble: skip, give up if it persists
+                failures += 1
+                if failures >= 25:
+                    log.warning("Item games: Bulbapedia unreachable, stopping")
+                    save(out)
+                    return
+                continue
+            failures = 0
+            games = [g for g in where
+                     if g in valid and g in _PARTIAL_ITEM_GAMES]
+            if games:
+                out[name] = games
+            if n % 25 == 0:
+                save(out)
+        save(out)
+        with open(path + ".done", "w") as f:
+            f.write(str(time.time()))
+        log.info("Item games: Bulbapedia data complete (%d items)", len(out))
+    finally:
+        global _where_games_started
+        _where_games_started = False
 
 
 def _start_where_games(names):
     global _where_games_started
-    path = _where_games_path()
-    if os.path.exists(path) and (
-            time.time() - os.path.getmtime(path) < FILTER_CACHE_MAX_AGE):
+    done = _where_games_path() + ".done"
+    if os.path.exists(done) and (
+            time.time() - os.path.getmtime(done) < FILTER_CACHE_MAX_AGE):
         return
     with _where_games_lock:
         if _where_games_started:
@@ -516,26 +537,25 @@ def _start_where_games(names):
 
 
 def _with_where_games(base, names):
-    """The per-game item lists with the newer games (Z-A, Champions, ...)
-    added from the Bulbapedia data once it has been collected."""
+    """The per-game item lists: the older games from PokeAPI, and the games
+    PokeAPI is unreliable for (Scarlet / Violet, Z-A, Champions, ...) only
+    from the Bulbapedia data, which a background job collects."""
     _start_where_games(names)
     extra = _read_json(_where_games_path()) or {}
-    if not extra:
-        return base
     order = {k: i for i, (k, _) in enumerate(api.VERSION_GROUPS)}
     out = {}
     for name in set(base) | set(extra):
-        games = set(base.get(name, [])) | set(extra.get(name, []))
-        out[name] = sorted(games, key=lambda g: order.get(g, len(order)))
+        games = {g for g in base.get(name, []) if g not in _PARTIAL_ITEM_GAMES}
+        games |= set(extra.get(name, []))
+        if games:
+            out[name] = sorted(games, key=lambda g: order.get(g, len(order)))
     return out
 
 
 def get_item_games():
     """{item name: [games it exists in]} for the battle items, so the Game
-    filter can restrict item searches. PokeAPI's flavor text gives the older
-    games; the newer ones (Z-A, Champions, Legends Arceus, BDSP, Let's Go)
-    are added from Bulbapedia by a background job. Cached on disk."""
-    cache_path = _data_path("item_games.json")
+    filter can restrict item searches. Cached on disk."""
+    cache_path = _data_path("item_games_v2.json")
     cached = None
     if os.path.exists(cache_path):
         try:
