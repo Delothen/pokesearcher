@@ -549,7 +549,7 @@ def _with_where_games(base, names):
     order = {k: i for i, (k, _) in enumerate(api.VERSION_GROUPS)}
     showdown = set(api.SHOWDOWN_ITEM_GAMES)
     out = {}
-    for name in set(base) | set(extra):
+    for name in set(base) | set(extra) | set(names):
         games = {
             g for g in base.get(name, [])
             if g not in _PARTIAL_ITEM_GAMES or g in showdown
@@ -559,6 +559,9 @@ def _with_where_games(base, names):
             if g in showdown and api.showdown_item_verdict(g, name) is not None:
                 continue
             games.add(g)
+        for g in api.SHOWDOWN_ITEM_GAMES:
+            if api.showdown_item_verdict(g, name):
+                games.add(g)
         if games:
             out[name] = sorted(games, key=lambda g: order.get(g, len(order)))
     return out
