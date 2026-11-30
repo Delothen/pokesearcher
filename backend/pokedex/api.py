@@ -31,10 +31,6 @@ ITEM_SPRITE_BASE = (
     "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/"
 )
 # Games whose item list is much smaller than their generation's.
-ITEM_PARTIAL_GAMES = {
-    "lets-go-pikachu-lets-go-eevee", "brilliant-diamond-shining-pearl",
-    "legends-arceus", "legends-za", "champions",
-}
 # For each game, the folders to try in order (own generation first), then the
 # default sprite. Folders only hold the items that have art for that
 # generation, so a missing file just moves on to the next candidate.
@@ -1707,12 +1703,6 @@ def fetch_item(name):
     # Arceus, Legends Z-A, Champions) have much smaller item sets than their
     # generation, so they only appear when PokeAPI has text for them.
     keys = set(texts)
-    for gi in data.get("game_indices") or []:
-        gen = (gi.get("generation") or {}).get("name", "")
-        for vg in GEN_SET_MAP.get(gen, []):
-            vg = _norm_vg(vg)
-            if vg in _GAME_LABELS and vg not in ITEM_PARTIAL_GAMES:
-                keys.add(vg)
     sprite = (data.get("sprites") or {}).get("default") or ""
     filename = sprite.rsplit("/", 1)[-1] if sprite else ""
 
@@ -3477,12 +3467,6 @@ def item_games_of(name):
         vg = _norm_vg((f.get("version_group") or {}).get("name", ""))
         if vg in _GAME_LABELS:
             games.add(vg)
-    for gi in data.get("game_indices") or []:
-        gen = (gi.get("generation") or {}).get("name", "")
-        for vg in GEN_SET_MAP.get(gen, []):
-            vg = _norm_vg(vg)
-            if vg in _GAME_LABELS and vg not in ITEM_PARTIAL_GAMES:
-                games.add(vg)
     # Z-Crystals have no flavor text on PokeAPI; use their known games.
     plain = _plain_item_name(data.get("name") or "")
     for vg in _z_crystal_games(plain):
