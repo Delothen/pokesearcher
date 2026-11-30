@@ -725,6 +725,7 @@ export interface FilterEntry {
   mc?: string;
   ic?: string;
   it?: string[];
+  gm?: string[];
   k?: string;
   sides?: FilterEntry[];
   [key: string]: unknown;
