@@ -214,9 +214,9 @@ const FIELDS: Record<string, Field[]> = {
       id: 'tag',
       label: 'Tag',
       options: (d) => {
-        const names: Record<string, string> = { evolution: 'Evolution', form: 'Form changing' };
+        const names: Record<string, string> = { evolution: 'Evolution', form: 'Form changing', key: 'Key item' };
         const found = distinct(d, (e) => asArr(e.it));
-        return ['evolution', 'form']
+        return ['evolution', 'form', 'key']
           .filter((k) => found.indexOf(k) !== -1)
           .map((k) => [k, names[k]]);
       },
@@ -285,9 +285,9 @@ const FIELDS: Record<string, Field[]> = {
       id: 'tag',
       label: 'Item tag',
       options: (d) => {
-        const names: Record<string, string> = { evolution: 'Evolution', form: 'Form changing' };
+        const names: Record<string, string> = { evolution: 'Evolution', form: 'Form changing', key: 'Key item' };
         const found = distinct(d, (e) => asArr(e.it));
-        return ['evolution', 'form']
+        return ['evolution', 'form', 'key']
           .filter((k) => found.indexOf(k) !== -1)
           .map((k) => [k, names[k]]);
       },

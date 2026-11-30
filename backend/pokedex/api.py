@@ -1076,7 +1076,16 @@ FORM_CHANGE_ITEMS = MEGA_STONES + (
 _EVOLUTION_ITEM_SET = frozenset(EVOLUTION_ITEMS)
 # Mega Stones only carry the Evolution tag (Mega Evolution), not this one
 _FORM_CHANGE_ITEM_SET = frozenset(FORM_CHANGE_ITEMS) - frozenset(MEGA_STONES)
-ITEM_TAG_LABELS = {"evolution": "Evolution", "form": "Form changing"}
+# Key items (bag items that are not held) that change a Pokémon's form.
+KEY_ITEMS = frozenset((
+    "reveal-glass", "gracidea", "dna-splicers", "prison-bottle", "meteorite",
+    "red-nectar", "yellow-nectar", "pink-nectar", "purple-nectar",
+    "zygarde-cube", "rotom-catalog", "n-solarizer", "n-lunarizer",
+    "reins-of-unity", "red-chain", "freezall", "strange-cube",
+    "legend-plate",
+))
+ITEM_TAG_LABELS = {"evolution": "Evolution", "form": "Form changing",
+                   "key": "Key item"}
 
 # Both kinds are searchable in the Items tab, whatever PokeAPI tags them.
 BATTLE_ITEM_EXTRAS = BATTLE_ITEM_EXTRAS + EVOLUTION_ITEMS + FORM_CHANGE_ITEMS
@@ -1091,6 +1100,8 @@ def item_tag_keys(name):
         keys.append("evolution")
     if plain in _FORM_CHANGE_ITEM_SET and plain not in MEGA_STONES:
         keys.append("form")
+    if plain in KEY_ITEMS:
+        keys.append("key")
     return keys
 
 

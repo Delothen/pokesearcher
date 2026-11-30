@@ -562,6 +562,15 @@ def _with_where_games(base, names):
         for g in api.SHOWDOWN_ITEM_GAMES:
             if api.showdown_item_verdict(g, name):
                 games.add(g)
+        # Z-A and Arceus: from the item targets in api.py, so they show up
+        # without the Bulbapedia crawl
+        plain = api._plain_item_name(name)
+        spec = api._item_target_spec(plain) or {}
+        for g in ("legends-za", "legends-arceus"):
+            if g in (spec.get("games") or ()):
+                games.add(g)
+        if plain in api._ZA_EVOLUTION_ITEMS:
+            games.add("legends-za")
         if games:
             out[name] = sorted(games, key=lambda g: order.get(g, len(order)))
     return out
@@ -676,9 +685,9 @@ def _tag_items(data):
         keys = api.item_tag_keys(name)
         if isinstance(entry, dict):
             if keys:
-                entry["t"] = keys
+                entry["it"] = keys
             else:
-                entry.pop("t", None)
+                entry.pop("it", None)
     return data
 
 
