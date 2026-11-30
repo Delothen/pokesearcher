@@ -82,13 +82,9 @@ The navigation bar lets me switch between the different sections, and the search
 
 <img width="1280" height="719" alt="Screenshot 2026-11-30 014932" src="https://github.com/user-attachments/assets/02da61b7-e01e-4f97-bedf-b20b5abfac3e" />
 
-## AI Disclosure
-
-The code for this project was written with the help of AI, specifically Claude, JimmyGPT and ChatGPT. All art, like the website icon and Premier Ball and Luxury Ball icons, was made by me. 
-
 ## Setup
 
-You will need Python 3.12 or newer, Node.js (the version in `.nvmrc`, install it with `nvm install`) and an internet connection to run the application and load information from the APIs. The steps below are for Windows PCs only (Sorry James).
+You will need Python 3.12 or newer, Node.js (the version in `.nvmrc`, install it with `nvm install`) and an internet connection to run the application and load information from the APIs. The steps below are for Windows PCs only.
 
 1. Extract the project ZIP and open PowerShell in the project folder.
 2. Build the frontend. This writes the website into the backend folder so Django can serve it:
