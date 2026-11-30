@@ -541,9 +541,24 @@ def _tag_items(data):
     return data
 
 
+def _game_items(data):
+    """Add "gm": [games] to each item, for the Game filter."""
+    try:
+        games = get_item_games()
+    except Exception:
+        return data
+    for name, entry in data.items():
+        if isinstance(entry, dict):
+            if games.get(name):
+                entry["gm"] = games[name]
+            else:
+                entry.pop("gm", None)
+    return data
+
+
 def _trim(kind, data):
     if kind == "item" and data:
-        return _tag_items(_only_listed_items(data))
+        return _game_items(_tag_items(_only_listed_items(data)))
     return data
 
 
@@ -1355,14 +1370,8 @@ class LoginAPIView(APIView):
         if not ser.is_valid():
             return Response(
                 {"errors": ser.errors}, status=status.HTTP_400_BAD_REQUEST)
-        identifier = ser.validated_data["username"].strip()
-        username = identifier
-        if "@" in identifier:
-            matches = list(User.objects.filter(email__iexact=identifier)[:2])
-            if len(matches) == 1:
-                username = matches[0].username
         user = authenticate(
-            username=username,
+            username=ser.validated_data["username"],
             password=ser.validated_data["password"],
         )
         if user is None:
