@@ -552,33 +552,57 @@ def _with_where_games(base, names):
     return out
 
 
+_base_games_started = False
+
+
+def _build_base_games(names, cache_path):
+    """Background job: PokeAPI's per-game item lists, written to disk."""
+    global _base_games_started
+    try:
+        out = {}
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for name, games in zip(names, pool.map(api.item_games_of, names)):
+                if games:
+                    out[name] = games
+        if out:
+            os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+            tmp = cache_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(out, f)
+            os.replace(tmp, cache_path)
+    except Exception:
+        logging.getLogger(__name__).warning(
+            "Item games: could not build the PokeAPI lists", exc_info=True)
+    finally:
+        _base_games_started = False
+
+
 def get_item_games():
     """{item name: [games it exists in]} for the battle items, so the Game
-    filter can restrict item searches. Cached on disk."""
-    cache_path = _data_path("item_games_v2.json")
-    cached = None
-    if os.path.exists(cache_path):
-        try:
-            with open(cache_path, "r", encoding="utf-8") as f:
-                cached = json.load(f)
-            age = time.time() - os.path.getmtime(cache_path)
-            if cached and age < FILTER_CACHE_MAX_AGE:
-                return _with_where_games(cached, get_item_list())
-        except Exception:
-            cached = None
-
+    filter can restrict item searches. Never blocks on the slow part: when
+    the cache is missing or old, the last one on disk is served while a
+    background job rebuilds it."""
+    global _base_games_started
     names = get_item_list()
-    out = {}
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        for name, games in zip(names, pool.map(api.item_games_of, names)):
-            if games:
-                out[name] = games
-    if not out:
-        return _with_where_games(cached or {}, names)
-    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-    with open(cache_path, "w", encoding="utf-8") as f:
-        json.dump(out, f)
-    return _with_where_games(out, names)
+    cache_path = _data_path("item_games_v2.json")
+    cached = _read_json(cache_path)
+    fresh = (
+        bool(cached) and os.path.exists(cache_path)
+        and time.time() - os.path.getmtime(cache_path) < FILTER_CACHE_MAX_AGE
+    )
+    if not fresh:
+        # the newest older cache, so the filter keeps working meanwhile
+        cached = cached or _read_json(_data_path("item_games.json")) or {}
+        if names:
+            with _where_games_lock:
+                start = not _base_games_started
+                _base_games_started = True
+            if start:
+                threading.Thread(
+                    target=_build_base_games, args=(list(names), cache_path),
+                    daemon=True,
+                ).start()
+    return _with_where_games(cached or {}, names)
 
 
 FILTER_CACHE_MAX_AGE = 30 * 24 * 3600
