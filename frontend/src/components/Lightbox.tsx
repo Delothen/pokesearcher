@@ -21,7 +21,6 @@ export function Lightbox({
   favKind,
   favId,
   favName,
-  favSprite,
   onClose,
 }: {
   item: LightboxItem;
@@ -32,7 +31,6 @@ export function Lightbox({
   favKind: string;
   favId: string;
   favName: string;
-  favSprite?: string;
   onClose: () => void;
 }) {
   const [showShiny, setShowShiny] = useState(shiny);
@@ -78,7 +76,7 @@ export function Lightbox({
         )}
         <div className="lightbox-footer">
           <span className="lightbox-label">
-            {pokemonName} — {gameLabel(item.game)}
+            {pokemonName} · {gameLabel(item.game)}
             {showShiny && hasShiny ? ' (shiny)' : ''}
           </span>
           <button
@@ -93,9 +91,9 @@ export function Lightbox({
 </button>
           <Fav
             kind={favKind}
-            id={favId}
+            id={favId + (showShiny && hasShiny ? '-shiny' : '')}
             name={favName}
-            sprite={favSprite}
+            sprite={showShiny && hasShiny ? item.shiny : item.url}
             disabled={missing}
           />
         </div>

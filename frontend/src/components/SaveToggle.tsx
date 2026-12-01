@@ -11,6 +11,7 @@ export function SaveToggle({
   name,
   sprite,
   game,
+  shiny,
 }: {
   kind: string;
   id: string;
@@ -18,12 +19,15 @@ export function SaveToggle({
   sprite?: string;
   // Saves are per game: the same Pokémon in two games is two saves.
   game?: string;
+  // ...and shiny and normal are separate saves too.
+  shiny?: boolean;
 }) {
   const { user, isFav, toggleFavourite } = useAuth();
   const navigate = useNavigate();
   const loc = useLocation();
   const [prompt, setPrompt] = useState(false);
-  const favId = game ? id + '@' + game : id;
+  const base = shiny ? id + ':shiny' : id;
+  const favId = game ? base + '@' + game : base;
   const on = isFav(kind, favId);
 
   const onClick = () => {
