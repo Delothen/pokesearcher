@@ -58,3 +58,10 @@ export function natureMod(natureSlug: string | null | undefined, statKey: string
 export function natureLabel(slug: string | null | undefined): string {
   return NATURES.find((n) => n.slug === slug)?.label || '';
 }
+
+// What a nature does, in words (same text as the backend's nature_list.json).
+export function natureDesc(n: Nature): string {
+  return n.boost && n.decrease
+    ? `Raises ${n.boost} by 10% and lowers ${n.decrease} by 10%.`
+    : 'Has no effect on any stat.';
+}
