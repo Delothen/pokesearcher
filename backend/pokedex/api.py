@@ -1723,6 +1723,13 @@ def fetch_item(name):
     # Arceus, Legends Z-A, Champions) have much smaller item sets than their
     # generation, so they only appear when PokeAPI has text for them.
     keys = set(texts) | _known_item_games(plain_name)
+    # Showdown's item data decides SV / BDSP / Champions where it lists the item
+    for g in SHOWDOWN_ITEM_GAMES:
+        verdict = showdown_item_verdict(g, plain_name)
+        if verdict:
+            keys.add(g)
+        elif verdict is False:
+            keys.discard(g)
     sprite = (data.get("sprites") or {}).get("default") or ""
     filename = sprite.rsplit("/", 1)[-1] if sprite else ""
 
