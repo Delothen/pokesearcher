@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type FilterEntry } from '../api/client';
+import { pageMemory } from '../lib/shared';
 import {
   applyFilters, fieldsFor, fieldCount, type Chosen, type Field,
 } from '../lib/filters';
@@ -90,10 +91,15 @@ export function FilterBar<T extends { name: string } | string>({
   // Apply the default filters once, when both the filter data and the list of
   // names are there, keeping only those that still match something.
   const defaultsRef = useRef(defaults);
+  // The defaults the user switched off by clearing the filters are
+  // remembered for the session, so a refresh does not bring them back.
+  const initialDefaults = useRef(defaults);
+  const offKey = 'filters-off-' + kind;
   useEffect(() => {
     const want = defaultsRef.current;
     if (!want || !data || !itemsRef.current.length) return;
     defaultsRef.current = undefined;
+    if (pageMemory.get(offKey) === JSON.stringify(want)) return;
     const keep: Chosen = {};
     for (const f of fields) {
       const v = want[f.id];
@@ -114,6 +120,11 @@ export function FilterBar<T extends { name: string } | string>({
     if (data === null) return;
     const user = userRef.current;
     userRef.current = false;
+    const want = initialDefaults.current;
+    if (user && want) {
+      const on = Object.keys(want).some((k) => chosen[k]);
+      pageMemory.set(offKey, on ? '' : JSON.stringify(want));
+    }
     onChangeRef.current(applyFilters(itemsRef.current, data, fields, chosen), user);
     // `fields` is stable per mount (a useMemo of `kind`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
