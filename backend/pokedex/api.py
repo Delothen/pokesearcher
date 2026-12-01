@@ -1114,7 +1114,8 @@ _ITEM_TARGETS = {
             "black-white", "black-2-white-2", "omega-ruby-alpha-sapphire",
             "sun-moon", "ultra-sun-ultra-moon", "sword-shield",
             "legends-arceus", "scarlet-violet", "champions")),
-    "dna-splicers": _target_spec("form", ["kyurem"], (
+    "dna-splicers": _target_spec("form", [
+        "kyurem", "kyurem-black", "kyurem-white"], (
         "black-2-white-2", "ultra-sun-ultra-moon", "sword-shield",
         "champions")),
     "meteorite": _target_spec("form", ["deoxys"], (
@@ -1324,11 +1325,11 @@ for _plate in (
         "pixie-plate"):
     AUCTION_ITEMS[_plate] = "Arceus"
 _ITEM_TARGETS.setdefault("n-solarizer", _target_spec(
-    "form", ["necrozma"], ("ultra-sun-ultra-moon",)))
+    "form", ["necrozma", "necrozma-dusk"], ("ultra-sun-ultra-moon",)))
 _ITEM_TARGETS.setdefault("n-lunarizer", _target_spec(
-    "form", ["necrozma"], ("ultra-sun-ultra-moon",)))
+    "form", ["necrozma", "necrozma-dawn"], ("ultra-sun-ultra-moon",)))
 _ITEM_TARGETS.setdefault("reins-of-unity", _target_spec(
-    "form", ["calyrex"], ("sword-shield",)))
+    "form", ["calyrex", "calyrex-ice", "calyrex-shadow"], ("sword-shield",)))
 # An auctioned item works in Scarlet / Violet too
 for _name in AUCTION_ITEMS:
     _spec = _ITEM_TARGETS.get(_name)
@@ -1394,6 +1395,8 @@ _TARGET_LABELS = {
     "necrozma-dusk": "Necrozma (Dusk Mane)",
     "necrozma-dawn": "Necrozma (Dawn Wings)",
     "necrozma-ultra": "Ultra Necrozma",
+    "calyrex-ice": "Calyrex (Ice Rider)",
+    "calyrex-shadow": "Calyrex (Shadow Rider)",
 }
 _TARGET_TITLES = {
     "form": "Pokémon whose form it changes",
@@ -2075,12 +2078,33 @@ def fetch_item_where(item):
     return where
 
 
+def _with_extra_locations(where, name):
+    """`where` plus the hand-researched locations in the item_locations_extra
+    doc ({item: {game: {"finite": [...], "repeatable": [...], "cost": ""}}}).
+    They only fill games Bulbapedia gave no location or price for, so they
+    work without network access (production) and never override a real row."""
+    extra = (store.get("item_locations_extra.json") or {}).get(
+        _plain_item_name(name))
+    if not extra:
+        return where
+    where = dict(where or {})
+    for game, e in extra.items():
+        have = where.get(game) or {}
+        if (have.get("finite") or have.get("repeatable")
+                or have.get("cost") or have.get("bp")):
+            continue
+        where[game] = {"cost": e.get("cost", ""), "sell": e.get("sell", ""),
+                       "bp": "", "finite": list(e.get("finite") or []),
+                       "repeatable": list(e.get("repeatable") or [])}
+    return where
+
+
 def add_item_locations(item):
     """A copy of a fetch_item() result with "where" added: the locations
     and prices per game. Games Bulbapedia lists the item in but PokeAPI
     missed get a button too. The item is returned as it was when nothing
     could be read."""
-    where = fetch_item_where(item)
+    where = _with_extra_locations(fetch_item_where(item), item.get("name"))
     # the auction (Scarlet / Violet) is added even when Bulbapedia could not
     # be read or has no locations for the item
     auction = _plain_item_name(item.get("name")) in AUCTION_ITEMS
