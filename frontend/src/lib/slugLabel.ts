@@ -31,6 +31,12 @@ const CLASS_TOKENS = new Set([
   'level', 'tm', 'tr', 'egg', 'move',
 ]);
 
+const TYPE_TOKENS = new Set([
+  'normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison',
+  'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark',
+  'steel', 'fairy',
+]);
+
 function words(s: string): string[] {
   return s.split('-').filter(Boolean);
 }
@@ -200,8 +206,10 @@ export function slugLabel(slug: string, kind: SlugKind = 'pokemon'): string {
   if (/^\d+$/.test(last))
     return w.slice(0, -1).map(cap).join(' ') + ' (' + last + '%)';
 
-  // A trailing classification token moves into parentheses.
-  if (CLASS_TOKENS.has(last)) {
+  // A trailing classification token moves into parentheses. A type word at
+  // the end of a move / ability / item is part of its name (Mystic Water,
+  // Muddy Water, Flash Fire), so only a Pokémon form treats it as a class.
+  if (CLASS_TOKENS.has(last) && !(kind !== 'pokemon' && TYPE_TOKENS.has(last))) {
     const name = w.slice(0, -1);
     if (name.length)
       return name.map(cap).join(' ') + ' (' + cap(last) + ')';
