@@ -1715,7 +1715,7 @@ def fetch_item(name):
     # missing for some games). The smaller games (Let's Go, BDSP, Legends
     # Arceus, Legends Z-A, Champions) have much smaller item sets than their
     # generation, so they only appear when PokeAPI has text for them.
-    keys = set(texts)
+    keys = set(texts) | _known_item_games(plain_name)
     sprite = (data.get("sprites") or {}).get("default") or ""
     filename = sprite.rsplit("/", 1)[-1] if sprite else ""
 
@@ -3542,7 +3542,34 @@ def item_games_of(name):
         if verdict or (
                 verdict is None and game == "scarlet-violet" and sv_text):
             games.add(game)
+    games |= _known_item_games(plain)
     return [k for k, _ in VERSION_GROUPS if k in games]
+
+
+# Items that exist in Legends: Arceus but are not form / evolution items.
+_PLA_EXTRA_ITEMS = frozenset(("adamant-orb", "lustrous-orb"))
+_BUNDLED_ITEM_GAMES = None
+
+
+def _known_item_games(plain):
+    """Games an item exists in that PokeAPI's flavor text leaves out: the
+    older games from the bundled item_games.json (key items like DNA
+    Splicers have no text for most games), the games its target info lists
+    and the few extra Legends: Arceus items."""
+    global _BUNDLED_ITEM_GAMES
+    if _BUNDLED_ITEM_GAMES is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__), "data",
+                                   "item_games.json"), encoding="utf-8") as f:
+                _BUNDLED_ITEM_GAMES = json.load(f)
+        except (OSError, ValueError):
+            _BUNDLED_ITEM_GAMES = {}
+    out = {g for g in _BUNDLED_ITEM_GAMES.get(plain, [])
+           if g not in FLAVOR_UNRELIABLE_GAMES}
+    out |= set((_item_target_spec(plain) or {}).get("games") or ())
+    if plain in _PLA_EXTRA_ITEMS:
+        out.add("legends-arceus")
+    return out
 
 
 def _types_history(data):

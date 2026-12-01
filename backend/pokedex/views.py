@@ -608,7 +608,7 @@ def get_item_games():
     background job rebuilds it."""
     global _base_games_started
     names = get_item_list()
-    cache_path = _data_path("item_games_v4.json")
+    cache_path = _data_path("item_games_v5.json")
     cached = _read_json(cache_path)
     fresh = (
         bool(cached) and os.path.exists(cache_path)
