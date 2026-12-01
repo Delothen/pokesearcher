@@ -3512,11 +3512,36 @@ def showdown_item_verdict(game, name):
     if not lists:
         return None
     key = re.sub(r"[^a-z0-9]", "", (name or "").lower())
+    # BDSP items Showdown leaves out or wrongly marks as absent
+    # (data/bdsp_items.json, from a per-item obtainability list)
+    if game == "brilliant-diamond-shining-pearl":
+        if key in _BDSP_EXCLUDE:
+            return False
+        if key in _bdsp_extra():
+            return True
     if key in lists[1]:
         return False
     if key in lists[0]:
         return True
     return None
+
+
+# in Showdown's data but not obtainable in BDSP (and not battle items)
+_BDSP_EXCLUDE = frozenset(("prismscale", "sportball", "strangeball"))
+_BDSP_EXTRA = None
+
+
+def _bdsp_extra():
+    global _BDSP_EXTRA
+    if _BDSP_EXTRA is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__), "data",
+                                   "bdsp_items.json"),
+                      "r", encoding="utf-8") as f:
+                _BDSP_EXTRA = set(json.load(f))
+        except (OSError, ValueError):
+            _BDSP_EXTRA = set()
+    return _BDSP_EXTRA
 
 
 def item_games_of(name):
