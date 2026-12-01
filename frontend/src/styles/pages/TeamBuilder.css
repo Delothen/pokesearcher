@@ -730,6 +730,9 @@ body.light-mode .me-stats-table .stat-total.nature-down { color: #5aa9ff; }  /* 
 
 .me-item-field .search-wrapper { flex: 1; }
 
+/* The nature list is wider than its (narrow) trigger so descriptions fit. */
+.me-nature-list { min-width: 260px; right: auto; }
+
 /* A Mega form's item is its Mega Stone — shown as a locked (non-editable)
    field instead of a search box. Rayquaza is the exception (no stone). */
 @media (max-width: 820px) {
