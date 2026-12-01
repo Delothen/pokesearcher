@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Diff Pokemon Showdown's Champions mod against the seed; optionally write merged JSON.
+
+  python scripts/sync_champions.py          # report only
+  python scripts/sync_champions.py --write  # write merged JSON into backend/pokedex/data/
+then: python manage.py build_reference_db
+"""
+import json, re, sqlite3, sys, urllib.request, zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "backend" / "pokedex" / "data"
+SEED = DATA / "reference.sqlite3"
+BASE = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/champions/"
+GAME = "champions"
+norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def fetch(name):
+    with urllib.request.urlopen(BASE + name + ".ts", timeout=60) as r:
+        return r.read().decode()
+
+
+def entries(ts):
+    return {k: b for k, b in re.findall(r"\n\t(\w+): \{(.*?)\n\t\},", ts, re.S)}
+
+
+def seed(name):
+    row = sqlite3.connect(SEED).execute("select data from json_doc where name=?", (name,)).fetchone()
+    return json.loads(zlib.decompress(row[0])) if row else None
+
+
+def main(write):
+    # Showdown: a species with no isNonstandard flag is legal in Champions.
+    legal_species = {k for k, b in entries(fetch("formats-data")).items() if "isNonstandard" not in b}
+    legal_items = {k for k, b in entries(fetch("items")).items() if "isNonstandard: null" in b}
+    legal_abil = {k for k, b in entries(fetch("abilities")).items() if "isNonstandard: null" in b}
+    legal_moves = {k for k, b in entries(fetch("moves")).items() if "isNonstandard: null" in b}
+
+    games = seed("pokemon_games_seed.json")
+    by_norm = {norm(s): s for s in games}
+    have = {s for s, g in games.items() if GAME in g}
+    want, unknown = set(), []
+    for sid in legal_species:
+        slug = by_norm.get(sid)
+        (want.add(slug) if slug else unknown.append(sid))
+
+    added = sorted(want - have)
+    # Showdown uses base-form ids (mimikyu), the seed uses form slugs, so
+    # "removed" is unreliable: report it, apply only with --prune.
+    removed = sorted(have - want) if "--prune" in sys.argv else []
+    print(f"Species: showdown legal {len(legal_species)}, seed has champions on {len(have)}")
+    print(f"  to add ({len(added)}): {added}")
+    print(f"  possibly gone (NOT applied without --prune; form-name mismatches are likely): {sorted(have - want)}")
+    print(f"  unknown to seed ({len(unknown)}): {sorted(unknown)}")
+
+    iv = seed("item_games_verified.json")
+    cur = iv.get(GAME, [])
+    cur_n = {norm(x) for x in cur}
+    new_items = sorted(legal_items - cur_n)
+    print(f"Items: showdown legal {len(legal_items)}, verified list {len(cur)}; new: {new_items}")
+
+    abil_n = {norm(a) for a in seed("ability_list.json")}
+    print(f"New abilities not in ability_list: {sorted(legal_abil - abil_n)}")
+    move_n = {norm(m if isinstance(m, str) else m.get('name', '')) for m in seed("move_list.json")}
+    print(f"New moves not in move_list: {sorted(legal_moves - move_n)}")
+
+    if write and (added or removed):
+        for s in added:
+            games[s].append(GAME)
+        for s in removed:
+            games[s].remove(GAME)
+        (DATA / "pokemon_games_seed.json").write_text(json.dumps(games, separators=(",", ":")))
+        print("wrote pokemon_games_seed.json (full merged document)")
+    if write and new_items:
+        iv[GAME] = cur + new_items  # check slug style against existing entries
+        (DATA / "item_games_verified.json").write_text(json.dumps(iv, separators=(",", ":")))
+        print("wrote item_games_verified.json (review: slug style)")
+
+
+if __name__ == "__main__":
+    main("--write" in sys.argv)
