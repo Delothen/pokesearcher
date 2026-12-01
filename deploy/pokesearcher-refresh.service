@@ -1,0 +1,6 @@
+[Unit]
+Description=PokeSearcher: refresh name lists from PokeAPI
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/pokesearcher/app/deploy/manage.sh refresh_data
