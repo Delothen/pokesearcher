@@ -34,7 +34,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import api, supplements
+from . import api, store, supplements
 from .contentfilter import is_offensive_multilingual, mask_game_words
 from .models import (
     Favourite, SharedTeam, Team, TeamRating, UserProfile,
@@ -83,7 +83,8 @@ def spa_index(request):
 # ---------------------------------------------------------------------------
 # The cached entity lists.
 #
-# These live on disk in `pokedex/data/*.json` and are refreshed when they get
+# These live in the database (store.py: JsonDoc rows over the read-only
+# seed data/reference.sqlite3) and are refreshed when they get
 # old, exactly like the original site did. They are written here (not in
 # api.py) because they are about *what can be searched for*, not about
 # fetching one thing's details.
@@ -106,7 +107,24 @@ POKEMON_LIST_VERSION = "forms-6"
 
 
 def _data_path(filename):
-    return os.path.join(str(settings.BASE_DIR), "pokedex", "data", filename)
+    """The name of a stored document (see store.py). Kept as a function so
+    the call sites below still read like they did when these were files."""
+    return filename
+
+
+def _read_json(name):
+    return store.get(name)
+
+
+def _write_json_atomic(name, data):
+    store.put(name, data)
+
+
+def _doc_fresh(name, max_age):
+    """True when the stored document `name` exists and is younger than
+    `max_age` seconds."""
+    a = store.age(name)
+    return a is not None and a < max_age
 
 
 def _fetch_pokemon_list():
@@ -242,16 +260,11 @@ def get_pokemon_list():
     version_path = cache_path + ".version"
     cached = None
     fresh = False
-    if os.path.exists(cache_path):
+    if store.get(cache_path) is not None:
         try:
-            with open(cache_path, "r") as f:
-                cached = json.load(f)
-            age = time.time() - os.path.getmtime(cache_path)
-            try:
-                with open(version_path, "r") as f:
-                    right_version = f.read().strip() == POKEMON_LIST_VERSION
-            except OSError:
-                right_version = False
+            cached = store.get(cache_path)
+            age = store.age(cache_path)
+            right_version = store.get(version_path) == POKEMON_LIST_VERSION
             has_forms = right_version and any(
                 m in p["name"] for p in cached
                 for m in SEARCHABLE_FORM_MARKERS
@@ -276,11 +289,8 @@ def get_pokemon_list():
     if not data or (cached and len(data) < len(cached) // 2):
         return _with_3d_sprites(cached or [])
 
-    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-    with open(cache_path, "w") as f:
-        json.dump(data, f)
-    with open(version_path, "w") as f:
-        f.write(POKEMON_LIST_VERSION)
+    store.put(cache_path, data)
+    store.put(version_path, POKEMON_LIST_VERSION)
     return _with_3d_sprites(data)
 
 
@@ -291,9 +301,8 @@ def _with_extra_moves(names):
 
 def get_move_list():
     cache_path = _data_path("move_list.json")
-    if os.path.exists(cache_path):
-        with open(cache_path, "r") as f:
-            data = json.load(f)
+    data = store.get(cache_path)
+    if data is not None:
         return _with_extra_moves(data)
 
     if not api._network_available():
@@ -319,9 +328,7 @@ def get_move_list():
     except Exception:
         pass
     moves.sort()
-    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-    with open(cache_path, "w") as f:
-        json.dump(moves, f)
+    store.put(cache_path, moves)
     return _with_extra_moves(moves)
 
 
@@ -329,25 +336,16 @@ def _cached_list(filename, build):
     """A list of names built by build() (which may raise), cached on disk and
     refreshed monthly. If the source is down an old list beats an empty one."""
     cache_path = _data_path(filename)
-    cached = None
-    if os.path.exists(cache_path):
-        try:
-            with open(cache_path, "r") as f:
-                cached = json.load(f)
-            age = time.time() - os.path.getmtime(cache_path)
-            if cached and age < 30 * 24 * 3600:
-                return cached
-        except Exception:
-            cached = None
+    cached = store.get(cache_path)
+    if cached and _doc_fresh(cache_path, 30 * 24 * 3600):
+        return cached
     try:
         names = sorted(set(build()))
     except Exception:
         return cached or []
     if not names:
         return cached or []
-    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-    with open(cache_path, "w") as f:
-        json.dump(names, f)
+    store.put(cache_path, names)
     return names
 
 
@@ -379,13 +377,9 @@ def get_ability_list():
 
 def get_nature_list():
     """The 25 natures, as a dict of slug -> {name, label, boost, decrease,
-    description}. Baked into `data/nature_list.json` (stable, no need to
+    description}. Stored as the `nature_list.json` document (stable, no need to
     re-fetch), so the lookup is instant and network-free."""
-    try:
-        with open(_data_path("nature_list.json"), "r") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return {}
+    return store.get("nature_list.json") or {}
 
 
 def get_nature(name):
@@ -402,10 +396,8 @@ def get_nature(name):
 
 
 def _item_cats():
-    try:
-        with open(_data_path("filters_item.json")) as f:
-            d = json.load(f)
-    except Exception:
+    d = store.get("filters_item.json")
+    if not isinstance(d, dict):
         return {}
     return {n: (e.get("c", ""), e.get("u", []))
             for n, e in d.items() if isinstance(e, dict)}
@@ -476,14 +468,6 @@ def _where_games_path():
     return _data_path("item_games_where6.json")
 
 
-def _read_json(path):
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return None
-
-
 def _build_where_games(names):
     """Background job: {item: [partial games it is in]} from Bulbapedia.
     Progress is saved as it goes (so the games show up while it runs); the
@@ -491,13 +475,9 @@ def _build_where_games(names):
     log = logging.getLogger(__name__)
     valid = {k for k, _ in api.MOVE_GAMES}
     path = _where_games_path()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
 
     def save(data):
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f)
-        os.replace(tmp, path)
+        store.put(path, data)
 
     out = _read_json(path) or {}
     failures = 0
@@ -522,8 +502,7 @@ def _build_where_games(names):
             if n % 25 == 0:
                 save(out)
         save(out)
-        with open(path + ".done", "w") as f:
-            f.write(str(time.time()))
+        store.put(path + ".done", time.time())
         log.info("Item games: Bulbapedia data complete (%d items)", len(out))
     finally:
         global _where_games_started
@@ -533,8 +512,7 @@ def _build_where_games(names):
 def _start_where_games(names):
     global _where_games_started
     done = _where_games_path() + ".done"
-    if os.path.exists(done) and (
-            time.time() - os.path.getmtime(done) < FILTER_CACHE_MAX_AGE):
+    if _doc_fresh(done, FILTER_CACHE_MAX_AGE):
         return
     with _where_games_lock:
         if _where_games_started:
@@ -597,11 +575,7 @@ def _build_base_games(names, cache_path):
                 if games:
                     out[name] = games
         if out:
-            os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-            tmp = cache_path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(out, f)
-            os.replace(tmp, cache_path)
+            store.put(cache_path, out)
     except Exception:
         logging.getLogger(__name__).warning(
             "Item games: could not build the PokeAPI lists", exc_info=True)
@@ -618,10 +592,7 @@ def get_item_games():
     names = get_item_list()
     cache_path = _data_path("item_games_v5.json")
     cached = _read_json(cache_path)
-    fresh = (
-        bool(cached) and os.path.exists(cache_path)
-        and time.time() - os.path.getmtime(cache_path) < FILTER_CACHE_MAX_AGE
-    )
+    fresh = bool(cached) and _doc_fresh(cache_path, FILTER_CACHE_MAX_AGE)
     if not fresh:
         # the newest older cache, so the filter keeps working meanwhile
         if not cached:
@@ -671,14 +642,6 @@ def _build_item_effects(cache_path, names):
         _effects_started = False
 
 
-def _write_json_atomic(path, data):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    os.replace(tmp, path)
-
-
 def get_item_effects():
     """{item name: one-line effect} for the team builder's item picker.
     Never blocks on the slow part (hundreds of PokeAPI lookups): the last
@@ -687,10 +650,7 @@ def get_item_effects():
     global _effects_started
     cache_path = _data_path("item_effects.json")
     cached = _read_json(cache_path) or {}
-    fresh = (
-        bool(cached) and os.path.exists(cache_path)
-        and time.time() - os.path.getmtime(cache_path) < FILTER_CACHE_MAX_AGE
-    )
+    fresh = bool(cached) and _doc_fresh(cache_path, FILTER_CACHE_MAX_AGE)
     if not fresh:
         names = get_held_item_list()
         # items the file is still missing first, so a partial file fills up
@@ -772,24 +732,13 @@ def get_filter_data(kind):
     if kind not in FILTER_KINDS:
         return None
     cache_path = _data_path("filters_%s.json" % kind)
-    cached = None
-    if os.path.exists(cache_path):
-        try:
-            with open(cache_path, "r", encoding="utf-8") as f:
-                cached = json.load(f)
-            age = time.time() - os.path.getmtime(cache_path)
-            right_version = True
-            if kind == "pokemon":
-                try:
-                    with open(cache_path + ".version", "r") as f:
-                        right_version = (
-                            f.read().strip() == POKEMON_LIST_VERSION)
-                except OSError:
-                    right_version = False
-            if cached and age < FILTER_CACHE_MAX_AGE and right_version:
-                return _trim(kind, cached)
-        except Exception:
-            cached = None
+    cached = store.get(cache_path)
+    right_version = True
+    if kind == "pokemon":
+        right_version = (
+            store.get(cache_path + ".version") == POKEMON_LIST_VERSION)
+    if cached and right_version and _doc_fresh(cache_path, FILTER_CACHE_MAX_AGE):
+        return _trim(kind, cached)
     try:
         if kind == "pokemon":
             data = api.build_pokemon_filters(_fetch_pokemon_list())
@@ -805,12 +754,9 @@ def get_filter_data(kind):
         data = None
     if not data:
         return _trim(kind, cached or {})
-    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-    with open(cache_path, "w", encoding="utf-8") as f:
-        json.dump(data, f)
+    store.put(cache_path, data)
     if kind == "pokemon":
-        with open(cache_path + ".version", "w") as f:
-            f.write(POKEMON_LIST_VERSION)
+        store.put(cache_path + ".version", POKEMON_LIST_VERSION)
     return _trim(kind, data)
 
 

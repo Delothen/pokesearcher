@@ -203,3 +203,28 @@ class TeamRating(models.Model):
 
     def __str__(self):
         return f"{self.user_id}→{self.shared_team_id}:{self.stars}★"
+
+
+class JsonDoc(models.Model):
+    """What used to live in the data/*.json files: one named JSON document
+    per row (``pokemon_list.json``, ``move_meta.json``, ...). The read-only
+    seed that ships with the code is data/reference.sqlite3 (see store.py);
+    rows here are what the running site has written on top of it."""
+
+    name = models.CharField(max_length=128, unique=True)
+    data = models.JSONField()
+    updated = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.name
+
+
+class PokeApiCache(models.Model):
+    """One cached PokeAPI response (replaces data/pokeapi_cache/<md5>.json).
+    `key` is the md5 of the URL."""
+
+    key = models.CharField(max_length=32, primary_key=True)
+    data = models.JSONField()
+
+    def __str__(self):
+        return self.key

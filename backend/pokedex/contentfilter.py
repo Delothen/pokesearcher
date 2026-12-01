@@ -6,10 +6,10 @@ the hand-tuned English lists in views.py. Text is normalised first so tricks
 work in any script: full-width forms, accents, zero-width characters,
 look-alike Cyrillic/Greek letters, leetspeak, separators ("f.u.c.k"), and
 stretched letters ("fuuuck")."""
-import json
 import re
 import unicodedata
-from pathlib import Path
+
+from . import store
 
 _LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s",
                        "7": "t", "8": "b", "@": "a", "$": "s", "!": "i"})
@@ -71,10 +71,9 @@ pal pau muna orina nude sexy cona cono corno coza saco comer
 
 
 def _load():
-    path = Path(__file__).parent / "data" / "bad_words.json"
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))["words"]
-    except (OSError, ValueError, KeyError):
+        data = store.seed_get("bad_words.json")["words"]
+    except (TypeError, KeyError):
         return frozenset(), frozenset()
     exact, sub = set(), set()
     allwords = [w for ws in data.values() for w in ws] + _SUPPLEMENT
@@ -104,12 +103,10 @@ def _load_allow():
     nickname like "Tyranitar" or "Inferno" is never flagged by a rude word
     in another language that happens to match."""
     allow = set()
-    base = Path(__file__).parent / "data"
     for f in ("pokemon_list", "move_list", "ability_list", "item_list",
               "battle_item_list", "nature_list"):
-        try:
-            data = json.loads((base / (f + ".json")).read_text("utf-8"))
-        except (OSError, ValueError):
+        data = store.seed_get(f + ".json")
+        if data is None:
             continue
         for x in (data if isinstance(data, list) else data.values()):
             n = x.get("name") if isinstance(x, dict) else x

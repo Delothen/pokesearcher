@@ -1,5 +1,4 @@
 """Client for the external data sources: PokeAPI and Bulbapedia."""
-import fcntl
 import math
 import hashlib
 import json
@@ -17,7 +16,7 @@ from urllib.parse import quote
 
 import requests
 
-from . import bulbapedia, supplements
+from . import bulbapedia, store, supplements
 
 POKEAPI_POKEMON = "https://pokeapi.co/api/v2/pokemon/{}"
 POKEAPI_MOVE = "https://pokeapi.co/api/v2/move/{}"
@@ -92,12 +91,7 @@ def _form_files():
     sprite repo has, as sets. Committed because production cannot probe the
     repo. Keys: home, home_shiny, bw (Gen 5), bw_missing_ids."""
     if not _FORM_FILES_CACHE:
-        try:
-            with open(Path(__file__).resolve().parent / "data"
-                      / "form_sprite_files.json", encoding="utf-8") as f:
-                raw = json.load(f)
-        except (OSError, ValueError):
-            raw = {}
+        raw = store.get("form_sprite_files.json") or {}
         _FORM_FILES_CACHE.append({k: set(raw.get(k) or [])
                                   for k in ("home", "home_shiny", "bw",
                                             "bw_missing_ids")})
@@ -111,12 +105,7 @@ def _base_name_by_id():
     """{id: the species' own name} for ids that several list entries share
     (Arceus' 18 plates, Vivillon's patterns, ...), from the committed list."""
     if not _BASE_BY_ID_CACHE:
-        try:
-            with open(Path(__file__).resolve().parent / "data"
-                      / "pokemon_list.json", encoding="utf-8") as f:
-                listed = json.load(f)
-        except (OSError, ValueError):
-            listed = []
+        listed = store.get("pokemon_list.json") or []
         for e in listed if isinstance(listed, list) else []:
             pid, nm = str(e.get("id")), e.get("name") or ""
             if pid.isdigit() and int(pid) < 10000 and (
@@ -203,24 +192,19 @@ _DATA_DIR = Path(__file__).resolve().parent / "data"
 _EXTRAS_CACHE = {}
 
 
+_EXTRAS_TTL = 30    # seconds a worker keeps a document before re-reading the DB
+
+
 def _load_extra(filename):
-    """Parsed data/<filename>, {} when it is missing or unreadable.
-    Re-read when the file changes, so a fresh scrape shows up at once."""
-    path = _DATA_DIR / filename
-    try:
-        stamp = path.stat().st_mtime
-    except OSError:
-        return {}
+    """The stored document `filename` (store.py), {} when it does not exist.
+    Re-read from the database every _EXTRAS_TTL seconds (and at once after
+    this worker writes it), so a fresh scrape shows up quickly."""
     hit = _EXTRAS_CACHE.get(filename)
-    if hit and hit[0] == stamp:
+    if hit and time.monotonic() - hit[0] < _EXTRAS_TTL:
         return hit[1]
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        data = {}
+    data = store.get(filename)
     data = data if isinstance(data, dict) else {}
-    _EXTRAS_CACHE[filename] = (stamp, data)
+    _EXTRAS_CACHE[filename] = (time.monotonic(), data)
     return data
 
 # Games shown as buttons on the Pokemon pages, newest first. Includes the
@@ -452,65 +436,29 @@ _URL_EXISTS_MEM = {}
 _url_exists_mem_lock = threading.Lock()
 
 
-def _url_exists_dir():
-    """Where persistent probe results live: the app's media dir (writable, and
-    not wiped by the deploy's rsync --delete). Falls back to the package's
-    data dir when there is no media root (tests)."""
-    root = getattr(settings, "MEDIA_ROOT", None)
-    base = Path(root) if root else _DATA_DIR
-    try:
-        base.mkdir(parents=True, exist_ok=True)
-    except OSError:
-        base = _DATA_DIR
-    return base
-
-
 def _url_exists_read_all():
     table = {}
-    # The committed seed: the sprite repo is probed for every Pokemon's
-    # Champions / Z-A / HOME renders and shipped with the code, because the
-    # production VM cannot reach the repo itself. It is the floor the
-    # runtime cache builds on.
-    seed = _DATA_DIR / "sprite_seed.json"
-    try:
-        with open(seed, encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, dict):
-            table = {str(k): bool(v) for k, v in data.items()}
-    except (OSError, ValueError):
-        pass
+    # The seed: the sprite repo is probed for every Pokemon's Champions /
+    # Z-A / HOME renders and shipped with the code, because the production
+    # VM cannot reach the repo itself. It is the floor the runtime layer
+    # builds on.
+    data = store.get("sprite_seed.json")
+    if isinstance(data, dict):
+        table = {str(k): bool(v) for k, v in data.items()}
     # Then whatever the runtime has learned (which wins over the seed).
-    path = _url_exists_dir() / _URL_EXISTS_CACHE_FILE
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, dict):
-            table.update({str(k): bool(v) for k, v in data.items()})
-    except (OSError, ValueError):
-        pass
+    data = store.get(_URL_EXISTS_CACHE_FILE)
+    if isinstance(data, dict):
+        table.update({str(k): bool(v) for k, v in data.items()})
     return table
 
 
 def _url_exists_write_all(table):
-    path = _url_exists_dir() / _URL_EXISTS_CACHE_FILE
-    tmp = path.with_name(path.name + ".tmp")
-    try:
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(table, f, ensure_ascii=False, sort_keys=True)
-        # Single-writer: the media dir is shared across gunicorn workers.
-        with open(tmp, "a") as lock_f:
-            fcntl.flock(lock_f, fcntl.LOCK_EX)
-            os.replace(tmp, path)
-    except OSError:
-        try:
-            tmp.unlink()
-        except OSError:
-            pass
+    store.put(_URL_EXISTS_CACHE_FILE, table)
 
 
 def _url_exists(url):
     """True if the URL answers 200, False if it is a definitive 404/403,
-    None when it could not be checked right now. See _url_exists_dir()."""
+    None when it could not be checked right now."""
     with _url_exists_mem_lock:
         if url in _URL_EXISTS_MEM:
             return _URL_EXISTS_MEM[url]
@@ -551,14 +499,9 @@ def _sprite_seed():
         return _sprite_seed_cache
     with _sprite_seed_lock:
         if _sprite_seed_cache is None:
-            table = {}
-            try:
-                with open(_DATA_DIR / _SPRITE_SEED_FILE, encoding="utf-8") as f:
-                    data = json.load(f)
-                if isinstance(data, dict):
-                    table = {str(k): bool(v) for k, v in data.items()}
-            except (OSError, ValueError):
-                table = {}
+            data = store.get(_SPRITE_SEED_FILE)
+            table = ({str(k): bool(v) for k, v in data.items()}
+                     if isinstance(data, dict) else {})
             _sprite_seed_cache = table
     return _sprite_seed_cache
 
@@ -588,15 +531,8 @@ def _species_seed():
         return _SPECIES_SEED_CACHE
     with _SPECIES_SEED_LOCK:
         if _SPECIES_SEED_CACHE is None:
-            table = {}
-            try:
-                with open(_DATA_DIR / _SPECIES_SEED_FILE, encoding="utf-8") as f:
-                    data = json.load(f)
-                if isinstance(data, dict):
-                    table = data
-            except (OSError, ValueError):
-                table = {}
-            _SPECIES_SEED_CACHE = table
+            data = store.get(_SPECIES_SEED_FILE)
+            _SPECIES_SEED_CACHE = data if isinstance(data, dict) else {}
     return _SPECIES_SEED_CACHE
 
 
@@ -609,16 +545,9 @@ def _evolution_chain_seed():
         return _EVOLUTION_CHAIN_SEED_CACHE
     with _EVOLUTION_CHAIN_SEED_LOCK:
         if _EVOLUTION_CHAIN_SEED_CACHE is None:
-            table = {}
-            try:
-                with open(_DATA_DIR / _EVOLUTION_CHAIN_SEED_FILE,
-                          encoding="utf-8") as f:
-                    data = json.load(f)
-                if isinstance(data, dict):
-                    table = data
-            except (OSError, ValueError):
-                table = {}
-            _EVOLUTION_CHAIN_SEED_CACHE = table
+            data = store.get(_EVOLUTION_CHAIN_SEED_FILE)
+            _EVOLUTION_CHAIN_SEED_CACHE = (
+                data if isinstance(data, dict) else {})
     return _EVOLUTION_CHAIN_SEED_CACHE
 
 
@@ -847,11 +776,7 @@ def _species_dex_map():
         _SPECIES_DEX_CACHE.update(found)
         return _SPECIES_DEX_CACHE
     guess = {}
-    try:
-        with open(_DATA_DIR / "pokemon_list.json", encoding="utf-8") as f:
-            listed = json.load(f)
-    except (OSError, ValueError):
-        listed = []
+    listed = store.get("pokemon_list.json") or []
     for entry in listed if isinstance(listed, list) else []:
         try:
             pid = int(entry["id"])
@@ -2202,77 +2127,14 @@ def _get_json_mem_set(url, data):
             _GET_JSON_MEM.popitem(last=False)
 
 
-def _pokeapi_cache_dir():
-    """Where NEW fetched PokeAPI JSON is written: one file per URL in the app's
-    media dir (writable, and not wiped by the deploy), mirroring how the
-    Bulbapedia pages are cached on disk. In production the media root is set
-    (the app dir itself is read-only), so this is the writable location. In
-    local dev / tests there is no media root, so it falls back to the package's
-    data dir (which is where the committed seed lives, and it is writable
-    there)."""
-    root = getattr(settings, "MEDIA_ROOT", None)
-    base = Path(root) if root else _DATA_DIR
-    try:
-        base.mkdir(parents=True, exist_ok=True)
-    except OSError:
-        base = _DATA_DIR
-    cache = base / "pokeapi_cache"
-    try:
-        cache.mkdir(parents=True, exist_ok=True)
-    except OSError:
-        cache = base
-    return cache
-
-
-def _pokeapi_cache_file(url):
-    """The writable cache location (see _pokeapi_cache_dir)."""
-    return _pokeapi_cache_dir() / (
-        hashlib.md5(url.encode("utf-8")).hexdigest() + ".json")
-
-
-def _committed_cache_file(url):
-    """The committed, read-only cache that ships in the repo
-    (``data/pokeapi_cache``). This is the seed the production server reads: the
-    app dir is read-only there (ProtectSystem=strict) and the VM has no
-    network, so the on-disk cache is the only data source. It is committed to
-    git (not gitignored) precisely so the deploy ships it. New entries are
-    never written here — only to _pokeapi_cache_file — so it stays the
-    immutable seed."""
-    return _DATA_DIR / "pokeapi_cache" / (
-        hashlib.md5(url.encode("utf-8")).hexdigest() + ".json")
-
-
 def _get_json_disk(url):
-    # Look in the writable (runtime) cache first, then the committed seed. In
-    # production the writable dir starts empty (no network to fill it), so the
-    # committed seed is what actually serves the data; in local dev both point
-    # at the same data/pokeapi_cache dir, so this is a no-op second lookup.
-    for path in (_pokeapi_cache_file(url), _committed_cache_file(url)):
-        try:
-            with open(path, encoding="utf-8") as f:
-                data = json.load(f)
-            if isinstance(data, dict):
-                return data
-        except (OSError, ValueError):
-            continue
-    return None
+    """The stored response for `url` (store.py: the database first, then the
+    read-only seed that ships with the code), or None."""
+    return store.cache_get(url)
 
 
 def _get_json_disk_write(url, data):
-    path = _pokeapi_cache_file(url)
-    tmp = path.with_name(path.name + ".tmp")
-    try:
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
-        # Single-writer: the media dir is shared across gunicorn workers.
-        with open(tmp, "a") as lock_f:
-            fcntl.flock(lock_f, fcntl.LOCK_EX)
-        os.replace(tmp, path)
-    except OSError:
-        try:
-            tmp.unlink()
-        except OSError:
-            pass
+    store.cache_put(url, data)
 
 
 # PokeAPI has no hard rate limit, but its Fair Use Policy permanently bans
@@ -3168,10 +3030,8 @@ def pokemon_types_by_name(names):
     wanted = [n for n in (names or []) if n]
     if not wanted:
         return {}
-    try:
-        with open(_DATA_DIR / "pokemon_list.json", encoding="utf-8") as f:
-            listed = json.load(f)
-    except (OSError, ValueError):
+    listed = store.get("pokemon_list.json")
+    if listed is None:
         return {n: [] for n in wanted}
     name_to_id = {}
     for entry in listed if isinstance(listed, list) else []:
@@ -3340,7 +3200,7 @@ def _gen_of(generation):
 # reads a /pokemon/ record and its learnsets, so it is done once per name by a
 # background thread and kept in data/pokemon_games.json; until a name is done
 # the old generation rule answers.
-_HOME_GAMES_FILE = _DATA_DIR / "pokemon_games.json"
+_HOME_GAMES_FILE = "pokemon_games.json"
 _HOME_GAMES_VERSION = 2   # bumped: discards games worked out under the old rules
 _home_games = None            # {name: [game keys]}, loaded lazily
 _home_games_lock = threading.Lock()
@@ -3351,25 +3211,16 @@ _home_games_worker = None
 def _home_games_load():
     global _home_games
     if _home_games is None:
-        try:
-            with open(_HOME_GAMES_FILE, encoding="utf-8") as f:
-                blob = json.load(f)
-            ok = blob.get("version") == _HOME_GAMES_VERSION
-            _home_games = dict(blob.get("games") or {}) if ok else {}
-        except (OSError, ValueError, AttributeError):
-            _home_games = {}
+        blob = store.get(_HOME_GAMES_FILE)
+        ok = (isinstance(blob, dict)
+              and blob.get("version") == _HOME_GAMES_VERSION)
+        _home_games = dict(blob.get("games") or {}) if ok else {}
     return _home_games
 
 
 def _home_games_save():
-    try:
-        tmp = str(_HOME_GAMES_FILE) + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"version": _HOME_GAMES_VERSION,
-                       "games": _home_games}, f)
-        os.replace(tmp, _HOME_GAMES_FILE)
-    except OSError:
-        pass
+    store.put(_HOME_GAMES_FILE, {"version": _HOME_GAMES_VERSION,
+                                 "games": _home_games})
 
 
 def _compute_home_games(name):
@@ -3534,18 +3385,12 @@ def showdown_item_verdict(game, name):
     data. None when Showdown does not list the item (bag items, ...)."""
     global _SHOWDOWN_ITEMS
     if _SHOWDOWN_ITEMS is None:
-        try:
-            with open(os.path.join(os.path.dirname(__file__), "data",
-                                   "showdown_item_games.json"),
-                      "r", encoding="utf-8") as f:
-                raw = json.load(f)
-            _SHOWDOWN_ITEMS = {
-                g: (set(d.get("in_game") or ()),
-                    set(d.get("not_in_game") or ()))
-                for g, d in raw.items()
-            }
-        except (OSError, ValueError):
-            _SHOWDOWN_ITEMS = {}
+        raw = store.get("showdown_item_games.json") or {}
+        _SHOWDOWN_ITEMS = {
+            g: (set(d.get("in_game") or ()),
+                set(d.get("not_in_game") or ()))
+            for g, d in raw.items()
+        }
     lists = _SHOWDOWN_ITEMS.get(game)
     if not lists:
         return None
@@ -3588,13 +3433,7 @@ _CLASSIC_MEGA_STONES = frozenset(
 def _item_intro_gen(name):
     global _ITEM_INTRO_GEN
     if _ITEM_INTRO_GEN is None:
-        try:
-            with open(os.path.join(os.path.dirname(__file__), "data",
-                                   "item_intro_gen.json"),
-                      "r", encoding="utf-8") as f:
-                _ITEM_INTRO_GEN = json.load(f)
-        except (OSError, ValueError):
-            _ITEM_INTRO_GEN = {}
+        _ITEM_INTRO_GEN = store.get("item_intro_gen.json") or {}
     key = re.sub(r"[^a-z0-9]", "", _plain_item_name(name).lower())
     return _ITEM_INTRO_GEN.get(key)
 
@@ -3626,13 +3465,7 @@ _BDSP_EXTRA = None
 def _bdsp_extra():
     global _BDSP_EXTRA
     if _BDSP_EXTRA is None:
-        try:
-            with open(os.path.join(os.path.dirname(__file__), "data",
-                                   "bdsp_items.json"),
-                      "r", encoding="utf-8") as f:
-                _BDSP_EXTRA = set(json.load(f))
-        except (OSError, ValueError):
-            _BDSP_EXTRA = set()
+        _BDSP_EXTRA = set(store.get("bdsp_items.json") or [])
     return _BDSP_EXTRA
 
 
@@ -3690,12 +3523,7 @@ def _known_item_games(plain):
     and the few extra Legends: Arceus items."""
     global _BUNDLED_ITEM_GAMES
     if _BUNDLED_ITEM_GAMES is None:
-        try:
-            with open(os.path.join(os.path.dirname(__file__), "data",
-                                   "item_games.json"), encoding="utf-8") as f:
-                _BUNDLED_ITEM_GAMES = json.load(f)
-        except (OSError, ValueError):
-            _BUNDLED_ITEM_GAMES = {}
+        _BUNDLED_ITEM_GAMES = store.get("item_games.json") or {}
     out = {g for g in _BUNDLED_ITEM_GAMES.get(plain, [])
            if g not in FLAVOR_UNRELIABLE_GAMES}
     out |= set((_item_target_spec(plain) or {}).get("games") or ())
@@ -3900,13 +3728,8 @@ _scrape_backoff_until = 0.0
 
 
 def _write_extra(filename, data):
-    """Write a data/ JSON file atomically (a half-written file is never
-    visible to another request)."""
-    path = _DATA_DIR / filename
-    tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=1, sort_keys=True)
-    os.replace(tmp, path)
+    """Save a document to the database (one atomic row update)."""
+    store.put(filename, data)
     _EXTRAS_CACHE.pop(filename, None)
 
 
@@ -4526,7 +4349,7 @@ def _fill_mirror_herb(species, data):
 # PokeAPI only says a move is learned by "machine". Sword / Shield is the one
 # game with both TMs and TRs, so its TR moves are looked up once from PokeAPI
 # (/item/tr00 ... /item/tr99 -> machine -> move) and kept in data/tr_moves.json.
-_TR_FILE = Path(__file__).resolve().parent / "data" / "tr_moves.json"
+_TR_FILE = "tr_moves.json"
 _TR_MOVES = {}
 _TR_LAST_TRY = [0.0]
 
@@ -4550,11 +4373,7 @@ def _sword_shield_trs():
     {} when they cannot be loaded (those moves then just say TM)."""
     if _TR_MOVES:
         return _TR_MOVES
-    try:
-        with open(_TR_FILE, encoding="utf-8") as f:
-            _TR_MOVES.update(json.load(f))
-    except (OSError, ValueError):
-        pass
+    _TR_MOVES.update(store.get(_TR_FILE) or {})
     if _TR_MOVES or time.time() - _TR_LAST_TRY[0] < 600:
         return _TR_MOVES
     _TR_LAST_TRY[0] = time.time()
@@ -4567,11 +4386,7 @@ def _sword_shield_trs():
     if len(found) < 90:   # PokeAPI had a hiccup: do not keep half a list
         return _TR_MOVES
     _TR_MOVES.update(found)
-    try:
-        with open(_TR_FILE, "w", encoding="utf-8") as f:
-            json.dump(_TR_MOVES, f, indent=0, sort_keys=True)
-    except OSError:
-        pass   # still kept in memory
+    store.put(_TR_FILE, _TR_MOVES)   # still kept in memory if this fails
     return _TR_MOVES
 
 
@@ -5114,20 +4929,14 @@ def _machine_info(url):
 # Where each TM is found, per game: data/tm_locations.json, shaped like
 # {"games": {"scarlet-violet": {"TM001": "text"}}}. PokeAPI has the TM
 # numbers and prices but not their locations, so this file is the source.
-_TM_LOCATIONS_FILE = (
-    Path(__file__).resolve().parent / "data" / "tm_locations.json"
-)
+_TM_LOCATIONS_FILE = "tm_locations.json"
 _tm_locations = None
 
 
 def _tm_location(game, label):
     global _tm_locations
     if _tm_locations is None:
-        try:
-            with open(_TM_LOCATIONS_FILE, encoding="utf-8") as f:
-                _tm_locations = json.load(f).get("games") or {}
-        except (OSError, ValueError):
-            _tm_locations = {}
+        _tm_locations = (store.get(_TM_LOCATIONS_FILE) or {}).get("games") or {}
     return (_tm_locations.get(game) or {}).get(label, "")
 
 
@@ -5182,9 +4991,7 @@ def _tm_where_info(rows, game, move_name):
 # ---- type / category / power / accuracy of many moves at once --------------
 # Looked up one move at a time from PokeAPI, so the answers are kept in
 # memory and in data/move_meta.json: each move is only ever fetched once.
-_MOVE_META_FILE = (
-    Path(__file__).resolve().parent / "data" / "move_meta.json"
-)
+_MOVE_META_FILE = "move_meta.json"
 _move_meta = None
 _MOVE_NAME_OK = set("abcdefghijklmnopqrstuvwxyz0123456789-")
 
@@ -5192,11 +4999,7 @@ _MOVE_NAME_OK = set("abcdefghijklmnopqrstuvwxyz0123456789-")
 def _load_move_meta():
     global _move_meta
     if _move_meta is None:
-        try:
-            with open(_MOVE_META_FILE, encoding="utf-8") as f:
-                _move_meta = json.load(f)
-        except (OSError, ValueError):
-            _move_meta = {}
+        _move_meta = store.get(_MOVE_META_FILE) or {}
     return _move_meta
 
 
@@ -5282,11 +5085,7 @@ def _fill_move_meta_async(names):
                     cache[n] = m
                     added = True
             if added:
-                try:
-                    with open(_MOVE_META_FILE, "w", encoding="utf-8") as f:
-                        json.dump(cache, f)
-                except OSError:
-                    pass
+                store.put(_MOVE_META_FILE, cache)
         finally:
             _move_meta_pending.difference_update(names)
 
@@ -5327,11 +5126,7 @@ def fetch_move_meta(names, game="", types_only=False):
                 cache[n] = m
                 added = True
         if added:
-            try:
-                with open(_MOVE_META_FILE, "w", encoding="utf-8") as f:
-                    json.dump(cache, f)
-            except OSError:
-                pass     # still cached in memory
+            store.put(_MOVE_META_FILE, cache)   # still cached in memory
     if game:
         return {
             n: _meta_for_game(n, cache[n], game)
@@ -6013,20 +5808,14 @@ NO_ENCOUNTER_DATA = {
 # PokeAPI has no wild-location data for Scarlet/Violet, Legends Arceus, BDSP
 # or Legends Z-A, so the Game Info tab falls back to written locations in
 # data/location_notes.json (credited inside that file).
-_LOCATION_NOTES_FILE = (
-    Path(__file__).resolve().parent / "data" / "location_notes.json"
-)
+_LOCATION_NOTES_FILE = "location_notes.json"
 _location_notes = None
 
 
 def _load_location_notes():
     global _location_notes
     if _location_notes is None:
-        try:
-            with open(_LOCATION_NOTES_FILE, encoding="utf-8") as f:
-                _location_notes = json.load(f)
-        except (OSError, ValueError):
-            _location_notes = {}
+        _location_notes = store.get(_LOCATION_NOTES_FILE) or {}
     return _location_notes
 _GAME_INFO_CACHE = {}       # Pokemon name -> (time fetched, source data)
 GAME_INFO_CACHE_SECONDS = 3600
@@ -9509,12 +9298,7 @@ def build_nature_filters():
     page searches), so the Nature page's filter bar can narrow the
     suggestions by what a nature does: neutral, or a specific stat up / down.
     """
-    path = os.path.join(os.path.dirname(__file__), "data", "nature_list.json")
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            table = json.load(f)
-    except (OSError, ValueError):
-        return None
+    table = store.get("nature_list.json")
     if not table:
         return None
     out = {}

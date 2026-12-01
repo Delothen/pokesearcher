@@ -1093,3 +1093,31 @@ class InputSanitisationTests(TestCase):
         # an unknown sort value is ignored (treated as "newest"), not 500
         resp = self.client.get("/api/community-teams/?sort=;DROP%20TABLE")
         self.assertEqual(resp.status_code, 200)
+
+
+class StoreTests(TestCase):
+    """store.py: database documents layered over the read-only seed."""
+
+    def test_seed_is_readable(self):
+        from . import store
+        self.assertTrue(store.seed_get("nature_list.json"))
+
+    def test_database_row_wins_over_seed(self):
+        from . import store
+        seed = store.get("nature_list.json")
+        self.assertTrue(store.put("nature_list.json", {"x": 1}))
+        self.assertEqual(store.get("nature_list.json"), {"x": 1})
+        self.assertNotEqual(seed, {"x": 1})
+        self.assertLess(store.age("nature_list.json"), 5)
+
+    def test_missing_document(self):
+        from . import store
+        self.assertIsNone(store.get("no_such_doc.json"))
+        self.assertIsNone(store.age("no_such_doc.json"))
+
+    def test_pokeapi_cache_roundtrip(self):
+        from . import store
+        url = "https://pokeapi.co/api/v2/pokemon/not-a-real-one"
+        self.assertIsNone(store.cache_get(url))
+        store.cache_put(url, {"id": 1})
+        self.assertEqual(store.cache_get(url), {"id": 1})
