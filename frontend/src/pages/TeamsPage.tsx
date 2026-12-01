@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import {
   api, type FilterEntry, type PokemonEntry, type Team, type TeamMember,
@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { cap, homeShinyUrl } from '../lib/shared';
 import { TeamSlotGrid } from '../components/TeamSlotGrid';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { teamToShowdown, downloadText } from '../lib/showdown';
+import { teamToShowdown, downloadText, parseShowdown } from '../lib/showdown';
 import { copyTextAsync } from '../lib/clipboard';
 import '../styles/pages/Teams.css';
 
@@ -234,6 +234,31 @@ export function TeamsPage() {
     }
   };
 
+  // Import a team from a Showdown .txt file.
+  const fileRef = useRef<HTMLInputElement>(null);
+  const importShowdown = async (file: File) => {
+    setMsg('');
+    setError('');
+    try {
+      const text = await file.text();
+      const valid = new Set(list.map((p) => p.name));
+      const { members, skipped } = parseShowdown(text, valid);
+      if (!members.length) {
+        setError('No Pokémon could be read from that file.');
+        return;
+      }
+      const base = file.name.replace(/\.txt$/i, '').replace(/[-_]+/g, ' ').trim();
+      const created = await api.createTeam({ name: base || 'Imported team', members });
+      setTeams((prev) => [created, ...(prev || [])]);
+      setMsg(
+        'Imported “' + created.name + '” (' + members.length + ' Pokémon)' +
+          (skipped.length ? '. Skipped: ' + skipped.join(', ') : '.'),
+      );
+    } catch {
+      setError('Could not import that team file.');
+    }
+  };
+
   // Attach a sprite to each member so the little grids can show one.
   const withSprites = (t: Team): Team => ({
     ...t,
@@ -252,10 +277,32 @@ export function TeamsPage() {
     <section className="search-section teams-page">
       <div className="team-builder-head">
         <h1>My Teams</h1>
-        <Link className="btn" to="/team/builder?new=1">+ New team</Link>
+        <div className="team-card-actions">
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".txt,text/plain"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) importShowdown(f);
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => fileRef.current?.click()}
+            disabled={!listReady}
+          >
+            Import
+          </button>
+          <Link className="btn" to="/team/builder?new=1">+ New team</Link>
+        </div>
       </div>
 
       {error && <p className="team-msg team-msg-err">{error}</p>}
+      {msg && <p className="team-msg team-msg-ok">{msg}</p>}
 
       {draft && <DraftCard draft={draft} onDiscard={discardDraft} sprites={spriteFor} filters={monFilters} types={draftTypes} />}
       <ConfirmDialog
