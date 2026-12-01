@@ -1116,7 +1116,8 @@ _ITEM_TARGETS = {
             "legends-arceus", "scarlet-violet", "champions")),
     "dna-splicers": _target_spec("form", [
         "kyurem", "kyurem-black", "kyurem-white"], (
-        "black-2-white-2", "ultra-sun-ultra-moon", "sword-shield",
+        "black-2-white-2", "x-y", "omega-ruby-alpha-sapphire",
+        "sun-moon", "ultra-sun-ultra-moon", "sword-shield",
         "champions")),
     "meteorite": _target_spec("form", ["deoxys"], (
         "firered-leafgreen", "omega-ruby-alpha-sapphire",
