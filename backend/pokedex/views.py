@@ -557,6 +557,8 @@ def _with_where_games(base, names):
         if plain in api._ZA_EVOLUTION_ITEMS:
             games.add("legends-za")
         games = {g for g in games if api.item_can_exist_in(name, g)}
+        if not api.item_in_champions(name):
+            games.discard("champions")
         if games:
             out[name] = sorted(games, key=lambda g: order.get(g, len(order)))
     return out

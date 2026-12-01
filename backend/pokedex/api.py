@@ -1656,6 +1656,8 @@ def fetch_item(name):
             keys.discard(g)
     # never in a game that predates the item or lacks its gimmick
     keys = {g for g in keys if item_can_exist_in(plain_name, g)}
+    if not item_in_champions(plain_name):
+        keys.discard("champions")
     sprite = (data.get("sprites") or {}).get("default") or ""
     filename = sprite.rsplit("/", 1)[-1] if sprite else ""
 
@@ -1692,7 +1694,7 @@ def fetch_item(name):
     ]
     tag_keys = item_tag_keys(plain_name)
     holdable = any(a.startswith("holdable") for a in raw_attrs)
-    return _games_of_targets({
+    return _drop_champions(_games_of_targets({
         "id": data.get("id"),
         "name": plain_name,
         "english_name": _en_text(data.get("names"), "name"),
@@ -1726,7 +1728,7 @@ def fetch_item(name):
             or is_mega_stone
         ),
         "games": games,
-    })
+    }))
 
 
 # One-liners for form-changing / fusion items PokeAPI has no effect text for.
@@ -2092,6 +2094,8 @@ def add_item_locations(item):
     have = {g["key"] for g in games}
     fallback = [item["sprite"]] if item.get("sprite") else []
     for key, label in MOVE_GAMES:
+        if key == "champions" and not item_in_champions(item.get("name")):
+            continue
         if key in where and key not in have:
             games.append({"key": key, "label": label, "text": "",
                           "sprites": fallback})
@@ -3457,6 +3461,21 @@ def item_can_exist_in(name, game):
     return True
 
 
+def item_in_champions(name):
+    """Strict: Pokémon Champions only has the 166 items on its list
+    (Showdown's champions data; ChampsMeta and TheChampionspedia agree).
+    Any item that list does not name is NOT in Champions."""
+    return showdown_item_verdict("champions", name) is True
+
+
+def _drop_champions(item):
+    """Remove the Champions button from an item that is not in the game."""
+    if item and not item_in_champions(item.get("name")):
+        item["games"] = [g for g in item.get("games") or []
+                         if g.get("key") != "champions"]
+    return item
+
+
 # in Showdown's data but not obtainable in BDSP (and not battle items)
 _BDSP_EXCLUDE = frozenset(("prismscale", "sportball", "strangeball"))
 _BDSP_EXTRA = None
@@ -3508,6 +3527,8 @@ def item_games_of(name):
                 verdict is None and game == "scarlet-violet" and sv_text):
             games.add(game)
     games |= _known_item_games(plain)
+    if not item_in_champions(plain):
+        games.discard("champions")
     return [k for k, _ in VERSION_GROUPS if k in games]
 
 
