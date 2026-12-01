@@ -12,7 +12,7 @@ import { fieldsFor } from '../lib/filters';
 import { GAME_GEN } from '../lib/games';
 import { ConfirmDialog } from './ConfirmDialog';
 import { RowSpacer, useVirtualRows } from '../lib/useVirtualRows';
-import { NATURES, natureMod as natureModFor } from '../lib/natures';
+import { NATURES, natureDesc, natureMod as natureModFor } from '../lib/natures';
 import { gimmickBlocks, type ItemKind } from '../lib/gimmicks';
 
 // Showdown stat order, used for the six stats.
@@ -336,6 +336,28 @@ export function MemberEditor({
       document.removeEventListener('keydown', onKey);
     };
   }, [abilityOpen]);
+
+  // The nature picker is the same kind of custom dropdown: nature name in
+  // bold, what it does underneath.
+  const [natureOpen, setNatureOpen] = useState(false);
+  const natureRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!natureOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (natureRef.current && !natureRef.current.contains(e.target as Node)) {
+        setNatureOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNatureOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [natureOpen]);
 
   const patch = (p2: Partial<TeamMember>) => onChange({ ...member, ...p2 });
 
@@ -790,17 +812,62 @@ export function MemberEditor({
             {effectiveGender === 'female' ? '♀' : '♂'}
           </button>
           )}
-          <label className="me-nature">
-            <select
-              value={nature}
-              onChange={(e) => setNature(e.target.value)}
+          <div className="me-nature">
+            <div
+              className={'me-ability' + (natureOpen ? ' open' : '')}
+              ref={natureRef}
             >
-              <option value="">Neutral</option>
-              {NATURES.map((n) => (
-                <option key={n.slug} value={n.slug}>{n.label}</option>
-              ))}
-            </select>
-          </label>
+              <button
+                type="button"
+                className="me-ability-trigger"
+                onClick={() => setNatureOpen((o) => !o)}
+                aria-haspopup="listbox"
+                aria-expanded={natureOpen}
+              >
+                <span className="me-ability-name">
+                  <span className="me-ability-name-text">
+                    {NATURES.find((n) => n.slug === nature)?.label || 'Neutral'}
+                  </span>
+                </span>
+                <span className="me-ability-caret" aria-hidden="true" />
+              </button>
+              {natureOpen && (
+                <div className="me-ability-list me-nature-list" role="listbox">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={!nature}
+                    className={'me-ability-option' + (!nature ? ' on' : '')}
+                    onClick={() => { setNature(''); setNatureOpen(false); }}
+                  >
+                    <span className="me-ability-name">
+                      <span className="me-ability-name-text">Neutral</span>
+                    </span>
+                    <span className="me-ability-effect-text">
+                      No nature: no stat is raised or lowered.
+                    </span>
+                  </button>
+                  {NATURES.map((n) => (
+                    <button
+                      key={n.slug}
+                      type="button"
+                      role="option"
+                      aria-selected={n.slug === nature}
+                      className={
+                        'me-ability-option' + (n.slug === nature ? ' on' : '')
+                      }
+                      onClick={() => { setNature(n.slug); setNatureOpen(false); }}
+                    >
+                      <span className="me-ability-name">
+                        <span className="me-ability-name-text">{n.label}</span>
+                      </span>
+                      <span className="me-ability-effect-text">{natureDesc(n)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Middle column, under the four moves: the ability dropdown — or, in
