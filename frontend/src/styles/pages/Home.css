@@ -218,8 +218,7 @@
 .pokemon-stats .stats { grid-template-columns: 1fr; gap: 6px; }
 
 .pokemon-stats .stats li {
-  --stat-c: var(--accent);
-  background: color-mix(in srgb, var(--stat-c) 16%, var(--panel-2));
+  background: color-mix(in srgb, var(--stat-c, var(--accent)) 16%, var(--panel-2));
   padding: 7px 12px;
 }
 
