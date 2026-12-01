@@ -7,7 +7,7 @@ describe('TeamSlotGrid', () => {
   it('always renders six slots, padding with empty ones', () => {
     render(<TeamSlotGrid members={[{ name: 'pikachu' }]} onSlotClick={() => {}} />);
     expect(screen.getAllByRole('button', { name: /Add Pokémon/ })).toHaveLength(5);
-    expect(screen.getByText('Pikachu')).toBeInTheDocument();
+    expect(screen.getByText('Pikachu', { selector: '.team-slot-name' })).toBeInTheDocument();
   });
 
   it('calls onSlotClick with the index of an empty slot', async () => {
