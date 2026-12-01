@@ -1068,8 +1068,6 @@ FORM_CHANGE_ITEMS = MEGA_STONES + (
     "red-nectar", "yellow-nectar", "pink-nectar", "purple-nectar",
     "zygarde-cube", "rotom-catalog", "ultranecrozium-z",
     "n-solarizer", "n-lunarizer", "reins-of-unity",
-    # Key items that trigger a fusion / form change (not held during the form)
-    "red-chain", "freezall", "strange-cube",
     # the Origin-form orbs
     "adamant-orb", "lustrous-orb",
 )
@@ -1081,8 +1079,7 @@ KEY_ITEMS = frozenset((
     "reveal-glass", "gracidea", "dna-splicers", "prison-bottle", "meteorite",
     "red-nectar", "yellow-nectar", "pink-nectar", "purple-nectar",
     "zygarde-cube", "rotom-catalog", "n-solarizer", "n-lunarizer",
-    "reins-of-unity", "red-chain", "freezall", "strange-cube",
-    "legend-plate",
+    "reins-of-unity", "legend-plate",
 ))
 ITEM_TAG_LABELS = {"evolution": "Evolution", "form": "Form changing",
                    "key": "Key item"}
@@ -1732,6 +1729,8 @@ def fetch_item(name):
             keys.add(g)
         elif verdict is False:
             keys.discard(g)
+    # never in a game that predates the item or lacks its gimmick
+    keys = {g for g in keys if item_can_exist_in(plain_name, g)}
     sprite = (data.get("sprites") or {}).get("default") or ""
     filename = sprite.rsplit("/", 1)[-1] if sprite else ""
 
@@ -1805,6 +1804,42 @@ def fetch_item(name):
     })
 
 
+# One-liners for form-changing / fusion items PokeAPI has no effect text for.
+_FORM_ITEM_FALLBACK = {
+    "reveal-glass": "Changes Tornadus, Thundurus, Landorus and Enamorus between Incarnate and Therian Forme.",
+    "gracidea": "Changes Shaymin between Land Forme and Sky Forme.",
+    "dna-splicers": "Fuses Kyurem with Reshiram or Zekrom, or splits them apart again.",
+    "prison-bottle": "Unleashes Hoopa into its Unbound Forme.",
+    "meteorite": "Lets Deoxys change between its Formes.",
+    "red-nectar": "Changes Oricorio to its Baile Style.",
+    "yellow-nectar": "Changes Oricorio to its Pom-Pom Style.",
+    "pink-nectar": "Changes Oricorio to its Pa'u Style.",
+    "purple-nectar": "Changes Oricorio to its Sensu Style.",
+    "zygarde-cube": "Lets Zygarde change Formes using Zygarde Cells and Cores.",
+    "rotom-catalog": "Lets Rotom take on an appliance Forme.",
+    "n-solarizer": "Fuses Necrozma with Solgaleo to become Dusk Mane Necrozma.",
+    "n-lunarizer": "Fuses Necrozma with Lunala to become Dawn Wings Necrozma.",
+    "reins-of-unity": "Fuses Calyrex with Glastrier or Spectrier, or splits them apart.",
+    "legend-plate": "Lets Arceus take its Origin-style Legend Plate form.",
+    "adamant-crystal": "Held by Dialga to take its Origin Forme.",
+    "lustrous-globe": "Held by Palkia to take its Origin Forme.",
+    "griseous-core": "Held by Giratina to take its Origin Forme.",
+    "griseous-orb": "Held by Giratina to take its Origin Forme; boosts its Dragon and Ghost moves.",
+    "red-orb": "Held by Groudon to undergo Primal Reversion.",
+    "blue-orb": "Held by Kyogre to undergo Primal Reversion.",
+    "rusted-sword": "Held by Zacian to become its Crowned Sword form.",
+    "rusted-shield": "Held by Zamazenta to become its Crowned Shield form.",
+    "wellspring-mask": "Held by Ogerpon to take its Wellspring Mask form.",
+    "hearthflame-mask": "Held by Ogerpon to take its Hearthflame Mask form.",
+    "cornerstone-mask": "Held by Ogerpon to take its Cornerstone Mask form.",
+    "burn-drive": "Held by Genesect to change Techno Blast to Fire type.",
+    "chill-drive": "Held by Genesect to change Techno Blast to Ice type.",
+    "douse-drive": "Held by Genesect to change Techno Blast to Water type.",
+    "shock-drive": "Held by Genesect to change Techno Blast to Electric type.",
+    "ultranecrozium-z": "Lets Ultra Necrozma use Light That Burns the Sky.",
+}
+
+
 def item_short_effect(name):
     """One short sentence on what an item does (for the team builder's item
     suggestions), or "" when there is no text."""
@@ -1813,6 +1848,8 @@ def item_short_effect(name):
     except Exception:
         return ""
     text = " ".join(((item or {}).get("effect") or "").split())
+    if not text:
+        text = _FORM_ITEM_FALLBACK.get(_plain_item_name(name), "")
     if not text:
         return ""
     # first sentence, kept short
@@ -3488,9 +3525,7 @@ FLAVOR_UNRELIABLE_GAMES = {
 
 # Games whose item lists come from Pokemon Showdown's item data
 # (data/showdown_item_games.json, built by scripts/build_showdown_item_games.py).
-SHOWDOWN_ITEM_GAMES = (
-    "scarlet-violet", "brilliant-diamond-shining-pearl", "champions",
-)
+SHOWDOWN_ITEM_GAMES = tuple(k for k, _ in VERSION_GROUPS)
 _SHOWDOWN_ITEMS = None
 
 
@@ -3514,6 +3549,9 @@ def showdown_item_verdict(game, name):
     lists = _SHOWDOWN_ITEMS.get(game)
     if not lists:
         return None
+    # Showdown's Legends: Z-A data leaves out the Mega Stones the game has
+    if game == "legends-za" and _plain_item_name(name) in MEGA_STONES:
+        return True
     key = re.sub(r"[^a-z0-9]", "", (name or "").lower())
     # BDSP items Showdown leaves out or wrongly marks as absent
     # (data/bdsp_items.json, from a per-item obtainability list)
@@ -3527,6 +3565,57 @@ def showdown_item_verdict(game, name):
     if key in lists[0]:
         return True
     return None
+
+
+# ---- which games an item can exist in, by when it was introduced ------------
+# PokeAPI's flavor text lists items in games they were never in (Ability
+# Shield and Absolite Z in Ultra Sun / Moon...), so every game is checked
+# against the generation the item was introduced in (data/item_intro_gen.json,
+# taken from Pokemon Showdown's item data) and a few rules for the gimmicks.
+_ITEM_INTRO_GEN = None
+# Mega Evolution exists in these games (Gen 6 / 7 plus Let's Go, Z-A, Champions)
+_MEGA_GAMES = frozenset((
+    "x-y", "omega-ruby-alpha-sapphire", "sun-moon", "ultra-sun-ultra-moon",
+    "lets-go-pikachu-lets-go-eevee", "legends-za", "champions",
+))
+_Z_MOVE_GAMES = frozenset(("sun-moon", "ultra-sun-ultra-moon"))
+# Mega Stones introduced in Gen 6 / 7 (the rest came with Legends: Z-A)
+_CLASSIC_MEGA_STONES = frozenset(
+    n for n in MEGA_STONES
+    if n not in ("absolite-z", "garchompite-z", "lucarionite-z"))
+
+
+def _item_intro_gen(name):
+    global _ITEM_INTRO_GEN
+    if _ITEM_INTRO_GEN is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__), "data",
+                                   "item_intro_gen.json"),
+                      "r", encoding="utf-8") as f:
+                _ITEM_INTRO_GEN = json.load(f)
+        except (OSError, ValueError):
+            _ITEM_INTRO_GEN = {}
+    key = re.sub(r"[^a-z0-9]", "", _plain_item_name(name).lower())
+    return _ITEM_INTRO_GEN.get(key)
+
+
+def item_can_exist_in(name, game):
+    """False when the item cannot be in `game` (it came later, or its gimmick
+    is not in that game). True when unknown, so nothing is hidden by guess."""
+    plain = _plain_item_name(name)
+    gen = GAME_GENERATION.get(game)
+    if plain in Z_CRYSTALS or plain == "ultranecrozium-z":
+        return game in _Z_MOVE_GAMES
+    if plain in MEGA_STONES:
+        if game not in _MEGA_GAMES:
+            return False
+        if plain not in _CLASSIC_MEGA_STONES:
+            return game in ("legends-za", "champions")
+        return True
+    intro = _item_intro_gen(plain)
+    if intro and gen and intro > gen:
+        return False
+    return True
 
 
 # in Showdown's data but not obtainable in BDSP (and not battle items)

@@ -445,7 +445,12 @@ def get_held_item_list():
     unless they also have a held battle effect (King's Rock, Metal Coat...)."""
     cats = _item_cats()
     out = []
+    story = ("plot-advancement", "gameplay", "event-items")
     for n in get_item_list():
+        # a key item stays only when it changes or fuses a Pokémon's form
+        if cats.get(n, ("", ()))[0] in story \
+                and n not in api._FORM_CHANGE_ITEM_SET:
+            continue
         if n in api._EVOLUTION_ITEM_SET and n not in api._FORM_CHANGE_ITEM_SET \
                 and n not in api.MEGA_STONES \
                 and n not in ("deep-sea-tooth", "deep-sea-scale"):
@@ -552,7 +557,9 @@ def _with_where_games(base, names):
     for name in set(base) | set(extra) | set(names):
         games = {
             g for g in base.get(name, [])
-            if g not in _PARTIAL_ITEM_GAMES or g in showdown
+            if (g not in _PARTIAL_ITEM_GAMES or g in showdown)
+            # Showdown's item data decides every game it covers
+            and api.showdown_item_verdict(g, name) is not False
         }
         for g in extra.get(name, []):
             # Showdown decides its games for the items it lists
@@ -571,6 +578,7 @@ def _with_where_games(base, names):
                 games.add(g)
         if plain in api._ZA_EVOLUTION_ITEMS:
             games.add("legends-za")
+        games = {g for g in games if api.item_can_exist_in(name, g)}
         if games:
             out[name] = sorted(games, key=lambda g: order.get(g, len(order)))
     return out
@@ -638,32 +646,65 @@ def get_item_games():
 FILTER_CACHE_MAX_AGE = 30 * 24 * 3600
 
 
-def get_item_effects():
-    """{item name: one-line effect} for the team builder's item picker,
-    cached on disk like get_item_games()."""
-    cache_path = _data_path("item_effects.json")
-    cached = None
-    if os.path.exists(cache_path):
-        try:
-            with open(cache_path, "r", encoding="utf-8") as f:
-                cached = json.load(f)
-            age = time.time() - os.path.getmtime(cache_path)
-            if cached and age < FILTER_CACHE_MAX_AGE:
-                return cached
-        except Exception:
-            cached = None
-    names = get_held_item_list()
+_effects_started = False
+_effects_lock = threading.Lock()
+
+
+def _build_item_effects(cache_path, names):
+    """Background job: one-line effects, written to disk as they come."""
+    global _effects_started
     out = {}
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        for name, text in zip(names, pool.map(api.item_short_effect, names)):
-            if text:
-                out[name] = text
-    if not out:
-        return cached or {}
-    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-    with open(cache_path, "w", encoding="utf-8") as f:
-        json.dump(out, f)
-    return out
+    try:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for n, (name, text) in enumerate(
+                    zip(names, pool.map(api.item_short_effect, names)), 1):
+                if text:
+                    out[name] = text
+                if n % 40 == 0 and out:
+                    _write_json_atomic(cache_path, out)
+        if out:
+            _write_json_atomic(cache_path, out)
+    except Exception:
+        logging.getLogger(__name__).warning(
+            "Item effects: build failed", exc_info=True)
+    finally:
+        _effects_started = False
+
+
+def _write_json_atomic(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
+def get_item_effects():
+    """{item name: one-line effect} for the team builder's item picker.
+    Never blocks on the slow part (hundreds of PokeAPI lookups): the last
+    file on disk is served while a background job rebuilds it, so the first
+    visit gets a partial list (the client retries) instead of a timeout."""
+    global _effects_started
+    cache_path = _data_path("item_effects.json")
+    cached = _read_json(cache_path) or {}
+    fresh = (
+        bool(cached) and os.path.exists(cache_path)
+        and time.time() - os.path.getmtime(cache_path) < FILTER_CACHE_MAX_AGE
+    )
+    if not fresh:
+        names = get_held_item_list()
+        # items the file is still missing first, so a partial file fills up
+        missing = [n for n in names if n not in cached]
+        if names and (missing or not cached):
+            with _effects_lock:
+                start = not _effects_started
+                _effects_started = True
+            if start:
+                threading.Thread(
+                    target=_build_item_effects, args=(cache_path, names),
+                    daemon=True,
+                ).start()
+    return cached
 
 
 FILTER_KINDS = ("pokemon", "move", "ability", "item", "nature")
