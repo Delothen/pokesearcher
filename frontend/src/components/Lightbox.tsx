@@ -77,25 +77,26 @@ export function Lightbox({
         <div className="lightbox-footer">
           <span className="lightbox-label">
             {pokemonName} · {gameLabel(item.game)}
-            {showShiny && hasShiny ? ' (shiny)' : ''}
           </span>
-          <button
-  type="button"
-  className={'game-btn shiny-sq-btn' + (showShiny ? ' active' : '')}
-  title={showShiny ? 'Shiny on — click for normal' : 'Show shiny'}
-  aria-label="Shiny"
-  aria-pressed={showShiny}
-  onClick={() => setShowShiny(!showShiny)}
->
-  ✨
-</button>
-          <Fav
-            kind={favKind}
-            id={favId + (showShiny && hasShiny ? '-shiny' : '')}
-            name={favName}
-            sprite={showShiny && hasShiny ? item.shiny : item.url}
-            disabled={missing}
-          />
+          <div className="lightbox-actions">
+            <button
+              type="button"
+              className={'game-btn shiny-sq-btn' + (showShiny ? ' active' : '')}
+              title={showShiny ? 'Shiny on — click for normal' : 'Show shiny'}
+              aria-label="Shiny"
+              aria-pressed={showShiny}
+              onClick={() => setShowShiny(!showShiny)}
+            >
+              ✨
+            </button>
+            <Fav
+              kind={favKind}
+              id={favId + (showShiny && hasShiny ? '-shiny' : '')}
+              name={favName}
+              sprite={showShiny && hasShiny ? item.shiny : item.url}
+              disabled={missing}
+            />
+          </div>
         </div>
       </div>
     </div>,
