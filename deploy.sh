@@ -55,8 +55,12 @@ fi
 
 # Migrations and collectstatic run as part of the service start (see the unit).
 sudo install -m 644 "$SRC_DIR/deploy/$SERVICE.service" "/etc/systemd/system/$SERVICE.service"
+sudo install -m 644 "$SRC_DIR/deploy/$SERVICE-refresh.service" "/etc/systemd/system/$SERVICE-refresh.service"
+sudo install -m 644 "$SRC_DIR/deploy/$SERVICE-refresh.timer" "/etc/systemd/system/$SERVICE-refresh.timer"
 sudo systemctl daemon-reload
 sudo systemctl enable --quiet "$SERVICE"
+# Daily refresh of the name lists from PokeAPI (manage.py refresh_data).
+sudo systemctl enable --quiet --now "$SERVICE-refresh.timer"
 if ! sudo systemctl restart "$SERVICE" || ! { sleep 2; systemctl is-active --quiet "$SERVICE"; }; then
     echo "ERROR: $SERVICE failed to start. Recent log:" >&2
     sudo journalctl -u "$SERVICE" -n 40 --no-pager >&2
