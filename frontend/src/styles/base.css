@@ -1154,6 +1154,12 @@ body.light-mode .nav-toggle { box-shadow: 0 0 0 3px #000; }
   .search-form { gap: 8px; }
   .search-form input[type="text"] { flex: 1 1 100%; }
   .search-form button { flex: 1 1 100%; min-height: 46px; }
+  .search-form:not(.compare-form) input[type="text"] {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 46px;
+    padding: 0 14px;
+  }
   .sub-tab { flex: 1; padding: 10px 12px; }
   .game-btn { padding: 8px 12px; }
   .pokemon-top { flex-direction: column; align-items: stretch; }
@@ -1566,6 +1572,11 @@ html, body { overflow-x: clip; }
 
 @media (max-width: 600px) {
   .game-fav-row { flex-wrap: nowrap; }
+  .game-fav-row .game-select-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
   .game-fav-row > .fav-toggle { flex: 0 0 auto; margin: 0 0 8px auto; }
   .game-fav-row .shiny-toggle { margin: 0; }
     /* Title with no game buttons: slider on the title's line */

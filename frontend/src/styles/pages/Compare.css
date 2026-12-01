@@ -199,17 +199,6 @@
 
 .cmp-nature select:focus { outline: none; border-color: var(--accent-2); }
 
-@media (max-width: 600px) {
-    /* Search row: square Filters icon button beside the input; no Search button. */
-  .search-form:not(.compare-form) { flex-wrap: wrap; }
-  .search-form:not(.compare-form) input[type="text"] {
-      flex: 1 1 0;
-      min-width: 0;
-      height: 46px;
-      padding: 0 14px;
-    }
-}
-
 /* ---- Compare cards: same layout as the Pokémon page ---- */
 .cmp-card .types-col { width: 100%; justify-content: center; }
 
