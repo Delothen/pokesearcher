@@ -1656,8 +1656,7 @@ def fetch_item(name):
             keys.discard(g)
     # never in a game that predates the item or lacks its gimmick
     keys = {g for g in keys if item_can_exist_in(plain_name, g)}
-    if not item_in_champions(plain_name):
-        keys.discard("champions")
+    keys = apply_verified_games(plain_name, keys)
     sprite = (data.get("sprites") or {}).get("default") or ""
     filename = sprite.rsplit("/", 1)[-1] if sprite else ""
 
@@ -1694,7 +1693,7 @@ def fetch_item(name):
     ]
     tag_keys = item_tag_keys(plain_name)
     holdable = any(a.startswith("holdable") for a in raw_attrs)
-    return _drop_champions(_games_of_targets({
+    return _drop_unverified(_games_of_targets({
         "id": data.get("id"),
         "name": plain_name,
         "english_name": _en_text(data.get("names"), "name"),
@@ -2094,7 +2093,7 @@ def add_item_locations(item):
     have = {g["key"] for g in games}
     fallback = [item["sprite"]] if item.get("sprite") else []
     for key, label in MOVE_GAMES:
-        if key == "champions" and not item_in_champions(item.get("name")):
+        if item_in_game(item.get("name"), key) is False:
             continue
         if key in where and key not in have:
             games.append({"key": key, "label": label, "text": "",
@@ -3461,18 +3460,57 @@ def item_can_exist_in(name, game):
     return True
 
 
-def item_in_champions(name):
-    """Strict: Pokémon Champions only has the 166 items on its list
-    (Showdown's champions data; ChampsMeta and TheChampionspedia agree).
-    Any item that list does not name is NOT in Champions."""
-    return showdown_item_verdict("champions", name) is True
+_VERIFIED_ITEM_GAMES = None
 
 
-def _drop_champions(item):
-    """Remove the Champions button from an item that is not in the game."""
-    if item and not item_in_champions(item.get("name")):
-        item["games"] = [g for g in item.get("games") or []
-                         if g.get("key") != "champions"]
+def _verified_item_games():
+    """({game: set of item keys}, set of every key) from
+    data/item_games_verified.json: each game's real item list (PKHeX's
+    per-game bag tables, cross-checked against PokeAPI's in-game text and
+    Pokemon Showdown's item data; Champions from its 166-item list, which
+    ChampsMeta and TheChampionspedia confirm)."""
+    global _VERIFIED_ITEM_GAMES
+    if _VERIFIED_ITEM_GAMES is None:
+        path = Path(__file__).resolve().parent / "data" / "item_games_verified.json"
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raw = {}
+        table = {g: set(v) for g, v in raw.items()}
+        universe = set().union(*table.values()) if table else set()
+        _VERIFIED_ITEM_GAMES = (table, universe)
+    return _VERIFIED_ITEM_GAMES
+
+
+def item_in_game(name, game):
+    """True / False: the item is / is not in `game` per the verified lists.
+    None when the game has no list or the item is not on any list."""
+    table, universe = _verified_item_games()
+    key = re.sub(r"[^a-z0-9]", "", _plain_item_name(name or "").lower())
+    if game not in table or key not in universe:
+        return None
+    return key in table[game]
+
+
+def apply_verified_games(name, games):
+    """`games` (a set of game keys) with every game the item is in added
+    and every game it is not in removed. Unknown items are left alone."""
+    games = set(games)
+    for g in _verified_item_games()[0]:
+        verdict = item_in_game(name, g)
+        if verdict is True:
+            games.add(g)
+        elif verdict is False:
+            games.discard(g)
+    return games
+
+
+def _drop_unverified(item):
+    """Remove the game buttons an item is not in."""
+    if item:
+        item["games"] = [
+            g for g in item.get("games") or []
+            if item_in_game(item.get("name"), g.get("key")) is not False]
     return item
 
 
@@ -3527,8 +3565,7 @@ def item_games_of(name):
                 verdict is None and game == "scarlet-violet" and sv_text):
             games.add(game)
     games |= _known_item_games(plain)
-    if not item_in_champions(plain):
-        games.discard("champions")
+    games = apply_verified_games(plain, games)
     return [k for k, _ in VERSION_GROUPS if k in games]
 
 
