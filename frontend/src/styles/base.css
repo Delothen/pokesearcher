@@ -2683,7 +2683,8 @@ body .evo-node[aria-current="true"] {
 
 .team-builder-head h1 { margin: 0; }
 
-.team-builder-head > .btn { margin-left: auto; }
+.team-builder-head > .btn,
+.team-builder-head > .team-card-actions { margin-left: auto; }
 
 /* Single column: search bar, name field, actions, six slots, coverage. */
 .team-builder-layout {
