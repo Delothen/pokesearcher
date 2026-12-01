@@ -3465,15 +3465,14 @@ body .evo-node[aria-current="true"] {
   border-radius: 6px;
 }
 
-/* Game dropdown spans the full width of the card (Moves / Abilities / Items
-   pages and the Compare cards), with Save at the right end */
-.game-fav-row > .game-select {
-  flex: 1 1 0;
-  min-width: 0;
-  width: auto;
-  max-width: none;
+/* Game dropdown is as wide as the widest game name (like the Pokémon page),
+   with Save at the right end */
+.game-fav-row > .game-select-wrap {
+  flex: 0 0 auto;
   margin: 0 0 10px;
 }
+
+.game-fav-row:not(.has-shiny) { justify-content: space-between; }
 
 /* Tera crystal drawn in CSS when no downloaded icon exists for the type */
 .team-slot-gimmick .tera-fallback {
