@@ -5525,6 +5525,12 @@ ZA_ABILITY_SPECIES = {
     "commander": {"tatsugiri", "dondozo"},
     "power-construct": {"zygarde"},
 }
+# Species that have an ability in a game although PokeAPI's pokedexes for that
+# game do not list them: {ability: {game: {species}}}. Zygarde is in Sword /
+# Shield's game data (Power Construct, Zygarde Cube) but in none of its dexes.
+ABILITY_EXTRA_GAME_SPECIES = {
+    "power-construct": {"sword-shield": {"zygarde"}},
+}
 _POKEDEX_NAMES = []        # every PokeAPI pokedex name, read once
 _DEX_SPECIES = {}          # pokedex name -> {species names}
 # Forms that only exist from this generation on.
@@ -5629,6 +5635,10 @@ def add_ability_games(ability):
             sets[k] = found
     if any(k == "legends-za" for k, _ in candidates):
         sets["legends-za"] = set(za_species)
+    ab_key = (ability.get("name") or "").lower().replace(" ", "-")
+    for k, extra in ABILITY_EXTRA_GAME_SPECIES.get(ab_key, {}).items():
+        if k in sets:
+            sets[k] = set(sets[k]) | extra
     in_games = [(k, label) for k, label in candidates if sets[k]]
     if not in_games:
         return ability
