@@ -16,6 +16,7 @@ import {
   cap, fmtPriority, GAME_GEN,
   genderForm,
   pageMemory,
+  spriteChain,
 } from '../lib/shared';
 import { noAbilitiesFor, zaPassive } from '../lib/abilities';
 import { WIDEST_GAME_LABEL, ANYTHING_GOES } from '../lib/games';
@@ -52,6 +53,9 @@ interface SugItem {
   name: string;
   sprite?: string;
   sprite_3d?: boolean;
+  sprite_sm?: string;
+  sprite_sm_alt?: string;
+  sprite_alt?: string;
 }
 
 export function ComparePage() {
@@ -159,7 +163,14 @@ export function ComparePage() {
 
   const sugList: SugItem[] = useMemo(() => {
     if (mode === 'pokemon')
-      return allP.map((p) => ({ name: p.name, sprite: p.sprite, sprite_3d: p.sprite_3d }));
+      return allP.map((p) => ({
+        name: p.name,
+        sprite: p.sprite,
+        sprite_3d: p.sprite_3d,
+        sprite_sm: p.sprite_sm,
+        sprite_sm_alt: p.sprite_sm_alt,
+        sprite_alt: p.sprite_alt,
+      }));
     if (mode === 'move') return allM.map((n) => ({ name: n }));
     if (mode === 'ability') return allA.map((n) => ({ name: n }));
     if (mode === 'nature') return allN.map((n) => ({ name: n }));
@@ -464,13 +475,15 @@ function CompareInput({
                 onPick(p.name);
               }}
             >
-              {showSprite && p.sprite && (
+              {showSprite && (p.sprite_sm || p.sprite) && (
                 <img
-                  src={p.sprite}
+                  src={p.sprite_sm || p.sprite}
                   alt=""
                   loading="lazy"
                   decoding="sync"
-                  className={p.sprite_3d ? 'sprite-3d' : ''}
+                  className={p.sprite_sm ? 'sprite-pixel' : p.sprite_3d ? 'sprite-3d' : ''}
+                  onError={(e) =>
+                    spriteChain(e.currentTarget, p.sprite_sm ? p.sprite_sm_alt : p.sprite_alt)}
                 />
               )}
               <span>{slugLabel(p.name, kind)}</span>
