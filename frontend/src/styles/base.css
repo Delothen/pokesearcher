@@ -3397,10 +3397,7 @@ body .evo-node[aria-current="true"] {
   line-height: 1.35;
   color: var(--muted);
   white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: break-word;
 }
 
 /* Table column titles and their cells are left-aligned site-wide (move /
