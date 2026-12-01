@@ -1465,6 +1465,10 @@ def _item_target_info(name, item_games=()):
         # the games a form item names itself are trusted as listed
         explicit = bool(spec["games"]) and spec["kind"] == "form"
         games = (wanted & in_games) if (in_games and not explicit) else wanted
+        # Champions has its own roster: an item's hard-coded game list must
+        # not list a Pokémon (Kyurem...) that is not in it
+        if explicit and in_games and "champions" not in in_games:
+            games = games - {"champions"}
         # a regional form (Alolan Vulpix...) only exists in its region's games
         region = slug.rsplit("-", 1)[-1]
         if slug != species_name and region in _REGION_GAMES:
