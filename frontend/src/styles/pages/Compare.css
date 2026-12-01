@@ -215,7 +215,7 @@
 
 .cmp-controls .toggle-row { flex-wrap: nowrap; }
 
-.cmp-controls .game-select-wrap { flex: 1 1 auto; min-width: 0; }
+.cmp-controls .game-select-wrap { flex: 0 0 auto; min-width: 0; }
 
 .cmp-controls .game-select-wrap .game-select { width: 100%; }
 
@@ -247,7 +247,7 @@
 
 .cmp-game-row .toggle-row { flex-wrap: nowrap; width: 100%; }
 
-.cmp-game-row .game-select-wrap { flex: 1 1 auto; min-width: 0; }
+.cmp-game-row .game-select-wrap { flex: 0 0 auto; min-width: 0; }
 
 .cmp-game-row .game-select-wrap .game-select { width: 100%; }
 
