@@ -211,7 +211,7 @@ export function CommunityTeamsPage() {
     if (!members.length) return;
     setBusyExport(t.code);
     try {
-      const text = await teamToShowdown(members as TeamMember[]);
+      const text = await teamToShowdown(members as TeamMember[], { name: t.name, game: t.game });
       const slug = (t.name.trim() || 'community-team').toLowerCase().replace(/\s+/g, '-');
       downloadText(slug + '.txt', text);
     } catch {

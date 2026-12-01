@@ -223,7 +223,7 @@ export function TeamsPage() {
     setMsg('');
     setError('');
     try {
-      const text = await teamToShowdown(team.members);
+      const text = await teamToShowdown(team.members, { name: team.name, game: team.game });
       const slug = (team.name.trim() || 'my-team').toLowerCase().replace(/\s+/g, '-');
       downloadText(slug + '.txt', text);
       setMsg('Showdown team downloaded for “' + team.name + '”.');
@@ -242,13 +242,17 @@ export function TeamsPage() {
     try {
       const text = await file.text();
       const valid = new Set(list.map((p) => p.name));
-      const { members, skipped } = parseShowdown(text, valid);
+      const { members, skipped, game, name: headerName } = parseShowdown(text, valid);
       if (!members.length) {
         setError('No Pokémon could be read from that file.');
         return;
       }
       const base = file.name.replace(/\.txt$/i, '').replace(/[-_]+/g, ' ').trim();
-      const created = await api.createTeam({ name: base || 'Imported team', members });
+      const created = await api.createTeam({
+        name: headerName || base || 'Imported team',
+        members,
+        ...(game ? { game } : {}),
+      });
       setTeams((prev) => [created, ...(prev || [])]);
       setMsg(
         'Imported “' + created.name + '” (' + members.length + ' Pokémon)' +

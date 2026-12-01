@@ -719,7 +719,7 @@ export function TeamBuilderPage() {
     setExporting(true);
     setError('');
     try {
-      const text = await teamToShowdown(members);
+      const text = await teamToShowdown(members, { name, game });
       const slug = (name.trim() || 'my-team').toLowerCase().replace(/\s+/g, '-');
       downloadText(slug + '.txt', text);
       setSavedMsg('Showdown team downloaded — paste it into Showdown’s team importer.');
