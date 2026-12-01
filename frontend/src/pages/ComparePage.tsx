@@ -711,6 +711,7 @@ function CompareCard({
             <SaveToggle
               kind="pokemon"
               game={gen}
+              shiny={shinyOn}
               id={p.name}
               name={displayName}
               sprite={spriteMissing ? undefined : url}

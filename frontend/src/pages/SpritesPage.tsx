@@ -5,7 +5,7 @@ import {
   type PokemonEntry,
   type SpriteDetail,
 } from '../api/client';
-import { cap, pageMemory } from '../lib/shared';
+import { pageMemory } from '../lib/shared';
 import { gameLabel } from '../lib/games';
 import { pokemonDisplayName } from '../lib/slugLabel';
 import { SearchBox } from '../components/SearchBox';
@@ -205,14 +205,13 @@ function SpritesCard({
       {lightbox && (
         <Lightbox
           item={lightbox}
-          pokemonName={cap(name)}
+          pokemonName={pokemonDisplayName(name)}
           pokemonId={id}
           shiny={shiny}
           setShiny={setSpritesShiny}
           favKind="sprite"
-          favId={id + '-' + lightbox.game + (lightbox.shiny ? '-shiny' : '')}
+          favId={id + '-' + lightbox.game}
           favName={name}
-          favSprite={shiny && lightbox.shiny ? lightbox.shiny : lightbox.url}
           onClose={() => setLightbox(null)}
         />
       )}
@@ -221,17 +220,25 @@ function SpritesCard({
 }
 
 function SpriteImg({ url, alt, placeholder }: { url: string; alt: string; placeholder: string }) {
-  const [loaded, setLoaded] = useState(false);
+  const [loadedUrl, setLoadedUrl] = useState('');
+  // Keyed by url so a new sprite shows the name again until it has loaded, and
+  // a cached image (already complete before onLoad could fire) hides the name
+  // on the first render instead of waiting for an event.
+  const loaded = loadedUrl === url;
+  const ref = (el: HTMLImageElement | null) => {
+    if (el && el.complete && el.naturalWidth && !loaded) setLoadedUrl(url);
+  };
   return (
     <div className="sprite-frame">
       {!loaded && <span className="sprite-placeholder">{pokemonDisplayName(placeholder)}</span>}
       <img
+        ref={ref}
         src={url}
         alt={alt}
         className={(/\.webp(\?|$)/.test(url) ? 'smooth ' : '') + (loaded ? '' : 'loading')}
         loading="lazy"
-        onLoad={() => setLoaded(true)}
-        onError={() => setLoaded(true)}
+        onLoad={() => setLoadedUrl(url)}
+        onError={() => setLoadedUrl(url)}
       />
     </div>
   );

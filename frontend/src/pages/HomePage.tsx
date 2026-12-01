@@ -151,7 +151,9 @@ export function PokemonDetail({
   const [formIdx, setFormIdx] = useState(-1);
   const [gen, setGen] = useState('');
   const [shinyOn, setShinyOn] = useState(
-    () => localStorage.getItem('pks-shiny') === '1',
+    () =>
+      new URLSearchParams(window.location.search).get('shiny') === '1' ||
+      localStorage.getItem('pks-shiny') === '1',
   );
   const [femaleOn, setFemaleOn] = useState(
     () => localStorage.getItem('pks-female') === '1',
@@ -554,6 +556,7 @@ export function PokemonDetail({
           <SaveToggle
             kind="pokemon"
             game={gen}
+            shiny={shinyOn}
             id={p.name}
             name={displayName}
             sprite={url || undefined}
@@ -579,6 +582,7 @@ export function PokemonDetail({
                   <SaveToggle
                     kind="pokemon"
                     game={gen}
+                    shiny={shinyOn}
                     id={p.name}
                     name={displayName}
                     sprite={url || undefined}

@@ -39,6 +39,11 @@ function gameOf(f: Favourite): string {
   return i === -1 ? '' : f.item_id.slice(i + 1);
 }
 
+// A shiny save has an id of "<id>:shiny@<game>" (or "<id>:shiny").
+function isShiny(f: Favourite): boolean {
+  return f.kind === 'pokemon' && /:shiny(@|$)/.test(f.item_id);
+}
+
 // Where a favourite links to: the matching search page.
 function linkFor(f: Favourite): string {
   const g = gameOf(f);
@@ -71,7 +76,10 @@ function linkFor(f: Favourite): string {
       );
     }
     default:
-      return '/search?q=' + encodeURIComponent(f.name) + gp;
+      return (
+        '/search?q=' + encodeURIComponent(f.name) + gp +
+        (isShiny(f) ? '&shiny=1' : '')
+      );
   }
 }
 
@@ -195,6 +203,7 @@ export function FavouritesPage() {
                       {gameOf(f) && (
                         <span className="fav-game">{gameLabel(gameOf(f))}</span>
                       )}
+                      {isShiny(f) && <span className="fav-game">Shiny</span>}
                     </Link>
                   </div>
                 ))}
