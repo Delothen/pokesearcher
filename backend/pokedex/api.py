@@ -923,6 +923,8 @@ BATTLE_ITEM_EXTRAS = (
     "legend-plate", "griseous-core", "adamant-crystal", "lustrous-globe",
     # plain held items that boost Dialga's / Palkia's moves
     "adamant-orb", "lustrous-orb",
+    # boosts Latios' / Latias' Psychic and Dragon moves
+    "soul-dew",
 ) + MEGA_STONES
 
 # Z-Crystals (Sun / Moon, Ultra Sun / Ultra Moon). PokeAPI files each one as
