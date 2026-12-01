@@ -3465,17 +3465,13 @@ _VERIFIED_ITEM_GAMES = None
 
 def _verified_item_games():
     """({game: set of item keys}, set of every key) from
-    data/item_games_verified.json: each game's real item list (PKHeX's
+    the item_games_verified.json document (store.py): each game's real item list (PKHeX's
     per-game bag tables, cross-checked against PokeAPI's in-game text and
     Pokemon Showdown's item data; Champions from its 166-item list, which
     ChampsMeta and TheChampionspedia confirm)."""
     global _VERIFIED_ITEM_GAMES
     if _VERIFIED_ITEM_GAMES is None:
-        path = Path(__file__).resolve().parent / "data" / "item_games_verified.json"
-        try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            raw = {}
+        raw = store.get("item_games_verified.json") or {}
         table = {g: set(v) for g, v in raw.items()}
         universe = set().union(*table.values()) if table else set()
         _VERIFIED_ITEM_GAMES = (table, universe)
