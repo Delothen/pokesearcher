@@ -176,18 +176,12 @@ export function TeamsPage() {
         onConfirm={runConfirm}
         onCancel={() => setConfirm(null)}
       />
-        <div className="auth-card">
+        {!draft && (
           <p className="empty">
-            No account needed to build teams —{' '}
-            <Link to="/team/builder?new=1">start one here</Link>. You only need to
-            log in (or sign up) to save a team to the site or share it to
-            Community Teams, and you will be asked at that point.
+            You have no teams yet.{' '}
+            <Link to="/team/builder?new=1">Build your first one</Link>.
           </p>
-          <div className="auth-card-actions">
-            <Link className="btn btn-ghost" to="/login">Log in</Link>
-            <Link className="btn btn-ghost" to="/register">Sign up</Link>
-          </div>
-        </div>
+        )}
       </section>
     );
   }

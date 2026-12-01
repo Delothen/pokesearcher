@@ -7,6 +7,7 @@ import { api, type FilterEntry, type PokemonEntry, type Team, type TeamMember, t
 import { useAuth } from '../context/AuthContext';
 import { SearchBox, type SearchBoxHandle } from '../components/SearchBox';
 import { TeamSlotGrid } from '../components/TeamSlotGrid';
+import { AuthPrompt } from '../components/AuthPrompt';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MemberEditor } from '../components/MemberEditor';
 import { TeamTypeCoverage } from '../components/TeamTypeCoverage';
@@ -988,43 +989,19 @@ export function TeamBuilderPage() {
           />
 
           {savePrompt && !user && (
-            <div className="team-save-prompt">
-              <p>
-                Saving or sharing a team needs an account. Log in — or create
-                one — and this team will be saved to it.
-              </p>
-              <div className="team-save-prompt-actions">
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    stashDraft();
-                    setSavePrompt(false);
-                    navigate('/login?returnTo=/team/builder');
-                  }}
-                >
-                  Log in
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => {
-                    stashDraft();
-                    setSavePrompt(false);
-                    navigate('/register?returnTo=/team/builder');
-                  }}
-                >
-                  Create account
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => setSavePrompt(false)}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
+            <AuthPrompt
+              onLogin={() => {
+                stashDraft();
+                setSavePrompt(false);
+                navigate('/login?returnTo=/team/builder');
+              }}
+              onSignup={() => {
+                stashDraft();
+                setSavePrompt(false);
+                navigate('/register?returnTo=/team/builder');
+              }}
+              onCancel={() => setSavePrompt(false)}
+            />
           )}
         </div>
       </div>
