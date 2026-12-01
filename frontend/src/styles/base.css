@@ -2807,6 +2807,7 @@ body .evo-node[aria-current="true"] {
 
 .team-slot-remove {
   position: absolute;
+  z-index: 2;   /* keep the ✕ above the sprite so it can be clicked */
   top: 6px;
   right: 6px;
   width: 24px;
