@@ -1532,7 +1532,9 @@ def _item_target_info(name, item_games=()):
         in_games = set(_species_games(species, sid)) if species else set()
         if in_games:
             in_games |= _TARGET_EXTRA_GAMES.get(species_name, set())
-        games = (wanted & in_games) if in_games else wanted
+        # the games a form item names itself are trusted as listed
+        explicit = bool(spec["games"]) and spec["kind"] == "form"
+        games = (wanted & in_games) if (in_games and not explicit) else wanted
         # a regional form (Alolan Vulpix...) only exists in its region's games
         region = slug.rsplit("-", 1)[-1]
         if slug != species_name and region in _REGION_GAMES:
@@ -1590,7 +1592,12 @@ def _games_of_targets(item):
     allowed = set(info.get("games") or [])
     if not allowed:
         return item
-    games = [g for g in item.get("games") or [] if g["key"] in allowed]
+    if info["kind"] == "form":
+        # a form item keeps a button for every game it exists in, not only
+        # the games its Pokémon is in (DNA Splicers in X / Y, ORAS...)
+        games = list(item.get("games") or [])
+    else:
+        games = [g for g in item.get("games") or [] if g["key"] in allowed]
     if info["kind"] in ("mega", "form"):
         # a button for every game the item works in, even where PokeAPI has
         # no text for it (DNA Splicers in Sword / Shield...)
