@@ -84,8 +84,8 @@ export function ItemsPage() {
       {!loading && !detail?.item && q && (
         <p className="empty">
           {detail?.not_battle
-            ? '“' + slugLabel(q, 'item') + '” isn’t a battle item. This tab covers items that can ' +
-              'be held in battle, or are used to evolve or change the form of a ' +
+            ? '“' + slugLabel(q, 'item') + '” isn’t a battle or key item. This tab covers items that can ' +
+              'be held in battle, or are used to evolve, change the form of or fuse ' +
               'Pokémon (held items, berries, Mega Stones, Z-Crystals…).'
             : 'No item found for “' + slugLabel(q, 'item') + '”. Check the spelling, or pick a ' +
               'name from the suggestions.'}
