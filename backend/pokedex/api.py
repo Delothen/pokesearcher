@@ -2046,6 +2046,18 @@ def _merge_item_page(page):
 
 
 def fetch_item_where(item):
+    """fetch_item_where_live(), falling back to the Bulbapedia snapshot in
+    the item_locations_snapshot doc (built by ``manage.py
+    build_item_locations``) when the page cannot be read, e.g. on a server
+    with no network."""
+    where = _fetch_item_where_live(item)
+    if where is None:
+        name = (item.get("english_name") or _pretty(item.get("name"))).strip()
+        where = (store.get("item_locations_snapshot.json") or {}).get(name)
+    return where
+
+
+def _fetch_item_where_live(item):
     """{game key: {"cost", "sell", "finite", "repeatable"}} for an item
     from its Bulbapedia page, or None when the page could not be read."""
     global _item_where_backoff_until
