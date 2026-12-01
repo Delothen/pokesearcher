@@ -4,6 +4,7 @@ import {
   api,
   type MoveDetail,
 } from '../api/client';
+import { WIDEST_GAME_LABEL } from '../lib/games';
 import { cap, fmtPriority, pageMemory } from '../lib/shared';
 import { slugLabel } from '../lib/slugLabel';
 import { NameSearchBox } from '../components/NameSearchBox';
@@ -169,16 +170,21 @@ function MoveCard({ move }: { move: NonNullable<MoveDetail['move']> }) {
         }
       >
         {games.length ? (
-          <select
-            className="game-select"
-            aria-label="Game"
-            value={gen}
-            onChange={(e) => setGen(e.target.value)}
-          >
-            {games.map((gg) => (
-              <option key={gg.key} value={gg.key}>{gg.label}</option>
-            ))}
-          </select>
+          <span className="game-select-wrap">
+            <span className="game-select-sizer" aria-hidden="true">
+              {WIDEST_GAME_LABEL}
+            </span>
+            <select
+              className="game-select"
+              aria-label="Game"
+              value={gen}
+              onChange={(e) => setGen(e.target.value)}
+            >
+              {games.map((gg) => (
+                <option key={gg.key} value={gg.key}>{gg.label}</option>
+              ))}
+            </select>
+          </span>
         ) : (
           <h2 className="pokemon-title">
             {slugLabel(move.name, 'move')}{' '}

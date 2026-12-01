@@ -6,7 +6,7 @@ import {
   type MoveMeta,
 } from '../api/client';
 import { cap, pageMemory } from '../lib/shared';
-import { ANYTHING_GOES } from '../lib/games';
+import { ANYTHING_GOES, WIDEST_GAME_LABEL } from '../lib/games';
 import { slugLabel } from '../lib/slugLabel';
 import { NameSearchBox } from '../components/NameSearchBox';
 import { LastSearchChip } from '../components/LastSearchChip';
@@ -172,16 +172,21 @@ function ItemCard({ item }: { item: NonNullable<ItemDetail['item']> }) {
         }
       >
         {games.length ? (
-          <select
-            className="game-select"
-            aria-label="Game"
-            value={gen}
-            onChange={(e) => setGen(e.target.value)}
-          >
-            {games.map((gg) => (
-              <option key={gg.key} value={gg.key}>{gg.label}</option>
-            ))}
-          </select>
+          <span className="game-select-wrap">
+            <span className="game-select-sizer" aria-hidden="true">
+              {WIDEST_GAME_LABEL}
+            </span>
+            <select
+              className="game-select"
+              aria-label="Game"
+              value={gen}
+              onChange={(e) => setGen(e.target.value)}
+            >
+              {games.map((gg) => (
+                <option key={gg.key} value={gg.key}>{gg.label}</option>
+              ))}
+            </select>
+          </span>
         ) : (
           <h2 className="pokemon-title">{slugLabel(item.name, 'item')}</h2>
         )}

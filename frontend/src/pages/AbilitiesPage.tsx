@@ -5,6 +5,7 @@ import {
   type AbilityDetail,
 } from '../api/client';
 import { pageMemory } from '../lib/shared';
+import { WIDEST_GAME_LABEL } from '../lib/games';
 import { slugLabel } from '../lib/slugLabel';
 import { NameSearchBox } from '../components/NameSearchBox';
 import { LastSearchChip } from '../components/LastSearchChip';
@@ -108,16 +109,21 @@ function AbilityCard({
         }
       >
         {games.length ? (
-          <select
-            className="game-select"
-            aria-label="Game"
-            value={gen}
-            onChange={(e) => setGen(e.target.value)}
-          >
-            {games.map((g) => (
-              <option key={g.key} value={g.key}>{g.label}</option>
-            ))}
-          </select>
+          <span className="game-select-wrap">
+            <span className="game-select-sizer" aria-hidden="true">
+              {WIDEST_GAME_LABEL}
+            </span>
+            <select
+              className="game-select"
+              aria-label="Game"
+              value={gen}
+              onChange={(e) => setGen(e.target.value)}
+            >
+              {games.map((g) => (
+                <option key={g.key} value={g.key}>{g.label}</option>
+              ))}
+            </select>
+          </span>
         ) : (
           <h2 className="pokemon-title">{slugLabel(ability.name, 'ability')}</h2>
         )}
