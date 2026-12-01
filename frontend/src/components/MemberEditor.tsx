@@ -117,13 +117,27 @@ export function MemberEditor({
   useEffect(() => {
     if (itemEffectsCache) return;
     let cancelled = false;
-    api.itemEffects()
-      .then((m) => {
-        itemEffectsCache = m && typeof m === 'object' ? m : {};
-        if (!cancelled) setItemEffects(itemEffectsCache);
-      })
-      .catch(() => { /* suggestions just show names */ });
-    return () => { cancelled = true; };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The server builds the list in the background on first use, so an empty
+    // or partial answer is retried a few times.
+    const load = (tries: number) => {
+      api.itemEffects()
+        .then((m) => {
+          const got = m && typeof m === 'object' ? m : {};
+          if (cancelled) return;
+          setItemEffects(got);
+          if (Object.keys(got).length > 150 || tries >= 6) {
+            itemEffectsCache = got;
+          } else {
+            timer = setTimeout(() => load(tries + 1), 5000);
+          }
+        })
+        .catch(() => {
+          if (!cancelled && tries < 6) timer = setTimeout(() => load(tries + 1), 5000);
+        });
+    };
+    load(0);
+    return () => { cancelled = true; if (timer) clearTimeout(timer); };
   }, []);
 
   // Anything goes: the ability field becomes a search over every ability.
