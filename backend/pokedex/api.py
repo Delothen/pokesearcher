@@ -1122,7 +1122,8 @@ def is_battle_item(name, category, uses):
 
 def _plain_item_name(name):
     """"firium-z--held" -> "firium-z" (the --bag copies are not shown)."""
-    return (name or "").replace("--held", "")
+    return ((name or "").replace("--held", "").replace("--merge", "")
+            .replace("--split", ""))
 
 
 # ---- which Pokémon an item acts on, game by game ----------------------------
@@ -1796,6 +1797,7 @@ def fetch_item(name):
                 (data.get("category") or {}).get("name", ""),
                 ["battle"] if "usable-in-battle" in raw_attrs else [],
             )
+            or plain_name in BATTLE_ITEM_EXTRAS
             or data.get("name") in BATTLE_ITEM_EXTRAS
             or is_mega_stone
         ),
