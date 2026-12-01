@@ -1067,13 +1067,13 @@ _G_ORB_DP = (
 _G_PLATES = (
     "diamond-pearl", "platinum", "heartgold-soulsilver", "black-white",
     "black-2-white-2", "x-y", "omega-ruby-alpha-sapphire", "sun-moon",
-    "ultra-sun-ultra-moon", "champions",
+    "ultra-sun-ultra-moon",
 )
 _G_MEGA = (
     "x-y", "omega-ruby-alpha-sapphire", "sun-moon", "ultra-sun-ultra-moon",
-    "lets-go-pikachu-lets-go-eevee", "legends-za", "champions",
+    "lets-go-pikachu-lets-go-eevee", "legends-za",
 )
-_G_NEW_MEGA = ("legends-za", "champions")
+_G_NEW_MEGA = ("legends-za",)
 _G_GEN8_PLUS = ("sword-shield", "legends-arceus", "scarlet-violet",
                 "legends-za")
 
@@ -1086,12 +1086,12 @@ def _target_spec(kind, pokemon, games=None):
 _ITEM_TARGETS = {
     # -- items that change a Pokémon's form --
     "red-orb": _target_spec("form", ["groudon"], (
-        "omega-ruby-alpha-sapphire", "ultra-sun-ultra-moon", "champions")),
+        "omega-ruby-alpha-sapphire", "ultra-sun-ultra-moon")),
     "blue-orb": _target_spec("form", ["kyogre"], (
-        "omega-ruby-alpha-sapphire", "ultra-sun-ultra-moon", "champions")),
+        "omega-ruby-alpha-sapphire", "ultra-sun-ultra-moon")),
     "griseous-orb": _target_spec("form", ["giratina"], (
         "platinum", "heartgold-soulsilver", "black-white", "black-2-white-2",
-        "brilliant-diamond-shining-pearl", "champions")),
+        "brilliant-diamond-shining-pearl")),
     "griseous-core": _target_spec("form", ["giratina"], (
         "legends-arceus", "scarlet-violet")),
     "adamant-crystal": _target_spec("form", ["dialga"], (
@@ -1099,34 +1099,31 @@ _ITEM_TARGETS = {
     "lustrous-globe": _target_spec("form", ["palkia"], (
         "legends-arceus", "scarlet-violet")),
     "legend-plate": _target_spec("form", ["arceus"], ("legends-arceus",)),
-    "rusted-sword": _target_spec("form", ["zacian"], ("sword-shield", "champions")),
-    "rusted-shield": _target_spec("form", ["zamazenta"], (
-        "sword-shield", "champions")),
+    "rusted-sword": _target_spec("form", ["zacian"], ("sword-shield",)),
+    "rusted-shield": _target_spec("form", ["zamazenta"], ("sword-shield",)),
     "prison-bottle": _target_spec("form", ["hoopa"], (
-        "omega-ruby-alpha-sapphire", "sun-moon", "ultra-sun-ultra-moon",
-        "champions")),
+        "omega-ruby-alpha-sapphire", "sun-moon", "ultra-sun-ultra-moon")),
     "gracidea": _target_spec("form", ["shaymin"], (
         "platinum", "heartgold-soulsilver", "black-white", "black-2-white-2",
         "x-y", "omega-ruby-alpha-sapphire", "sun-moon", "sword-shield",
-        "legends-arceus", "champions")),
+        "legends-arceus")),
     "reveal-glass": _target_spec(
         "form", ["tornadus", "thundurus", "landorus", "enamorus"], (
             "black-white", "black-2-white-2", "omega-ruby-alpha-sapphire",
             "sun-moon", "ultra-sun-ultra-moon", "sword-shield",
-            "legends-arceus", "scarlet-violet", "champions")),
+            "legends-arceus", "scarlet-violet")),
     "dna-splicers": _target_spec("form", [
         "kyurem", "kyurem-black", "kyurem-white"], (
         "black-2-white-2", "x-y", "omega-ruby-alpha-sapphire",
-        "sun-moon", "ultra-sun-ultra-moon", "sword-shield",
-        "champions")),
+        "sun-moon", "ultra-sun-ultra-moon", "sword-shield")),
     "meteorite": _target_spec("form", ["deoxys"], (
         "firered-leafgreen", "omega-ruby-alpha-sapphire",
-        "ultra-sun-ultra-moon", "champions")),
+        "ultra-sun-ultra-moon")),
     "zygarde-cube": _target_spec("form", ["zygarde"], (
-        "sun-moon", "ultra-sun-ultra-moon", "champions")),
+        "sun-moon", "ultra-sun-ultra-moon")),
     "rotom-catalog": _target_spec("form", ["rotom"], (
         "sun-moon", "ultra-sun-ultra-moon", "sword-shield",
-        "scarlet-violet", "champions")),
+        "scarlet-violet")),
     "ultranecrozium-z": _target_spec(
         "form", ["necrozma-dusk", "necrozma-dawn"], ("ultra-sun-ultra-moon",)),
     "wellspring-mask": _target_spec("form", ["ogerpon"], ("scarlet-violet",)),
@@ -1465,10 +1462,12 @@ def _item_target_info(name, item_games=()):
         # the games a form item names itself are trusted as listed
         explicit = bool(spec["games"]) and spec["kind"] == "form"
         games = (wanted & in_games) if (in_games and not explicit) else wanted
-        # Champions has its own roster: an item's hard-coded game list must
-        # not list a Pokémon (Kyurem...) that is not in it
-        if explicit and in_games and "champions" not in in_games:
-            games = games - {"champions"}
+        # Champions comes only from the data: the Pokémon is in its roster
+        # (PokeAPI dexes) and Showdown lists the item for it
+        games = set(games) - {"champions"}
+        if (in_games and "champions" in in_games
+                and showdown_item_verdict("champions", plain) is True):
+            games.add("champions")
         # a regional form (Alolan Vulpix...) only exists in its region's games
         region = slug.rsplit("-", 1)[-1]
         if slug != species_name and region in _REGION_GAMES:
