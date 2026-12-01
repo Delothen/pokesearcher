@@ -136,3 +136,93 @@ export function downloadText(filename: string, text: string) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+// Parse a Showdown team .txt (the format teamToShowdown writes) back into
+// team members. `valid` is the set of known Pokémon slugs; blocks whose
+// species isn't in it are skipped and returned in `skipped`.
+const slug = (s: string) =>
+  s.toLowerCase().replace(/['’.:%]/g, '').trim().replace(/\s+/g, '-');
+
+export function parseShowdown(
+  text: string,
+  valid: Set<string>,
+): { members: TeamMember[]; skipped: string[] } {
+  const members: TeamMember[] = [];
+  const skipped: string[] = [];
+  const blocks = text.replace(/\r/g, '').split(/\n\s*\n/);
+
+  for (const block of blocks) {
+    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) continue;
+    if (members.length >= 6) break;
+
+    // "Nick (Species) (F) @ Item"
+    let head = lines[0];
+    const m: TeamMember = { name: '' };
+    const at = head.indexOf(' @ ');
+    if (at >= 0) {
+      m.item = slug(head.slice(at + 3));
+      head = head.slice(0, at);
+    }
+    const g = /\s*\(([MF])\)\s*$/.exec(head);
+    if (g) {
+      m.gender = g[1] === 'F' ? 'female' : 'male';
+      head = head.slice(0, g.index);
+    }
+    const sp = /^(.*)\(([^()]+)\)\s*$/.exec(head);
+    let species = head;
+    if (sp) {
+      const nick = sp[1].trim();
+      if (nick) m.nickname = nick;
+      species = sp[2];
+    }
+    let name = slug(species);
+    if (/^(meowstic|indeedee|basculegion)-f$/.test(name)) {
+      name = name.slice(0, -1) + 'female';
+    }
+    if (!valid.has(name)) {
+      skipped.push(species.trim());
+      continue;
+    }
+    m.name = name;
+
+    const moves: string[] = [];
+    const evs = [0, 0, 0, 0, 0, 0];
+    const ivs = [31, 31, 31, 31, 31, 31];
+    const parseStats = (s: string, arr: number[]) => {
+      for (const part of s.split('/')) {
+        const p = /(\d+)\s*(HP|Atk|Def|SpA|SpD|Spe)/i.exec(part);
+        if (!p) continue;
+        const k = STAT_LABELS.findIndex((l) => l.toLowerCase() === p[2].toLowerCase());
+        if (k >= 0) arr[k] = parseInt(p[1], 10);
+      }
+    };
+
+    for (const line of lines.slice(1)) {
+      if (line.startsWith('-')) {
+        const mv = slug(line.replace(/^-\s*/, ''));
+        if (mv && moves.length < 4) moves.push(mv);
+      } else if (/^ability:/i.test(line)) {
+        m.ability = slug(line.slice(8));
+      } else if (/^level:/i.test(line)) {
+        const n = parseInt(line.slice(6), 10);
+        if (n >= 1 && n <= 100) m.level = n;
+      } else if (/^shiny:/i.test(line)) {
+        m.shiny = /yes/i.test(line);
+      } else if (/^tera type:/i.test(line)) {
+        m.tera_type = slug(line.slice(10));
+      } else if (/^evs:/i.test(line)) {
+        parseStats(line.slice(4), evs);
+      } else if (/^ivs:/i.test(line)) {
+        parseStats(line.slice(4), ivs);
+      } else if (/ nature$/i.test(line)) {
+        m.nature = slug(line.replace(/ nature$/i, ''));
+      }
+    }
+    m.moves = moves;
+    m.evs = evs;
+    m.ivs = ivs;
+    members.push(m);
+  }
+  return { members, skipped };
+}
