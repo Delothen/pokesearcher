@@ -36,8 +36,12 @@ function abilityName(
   return def ? def.name.replace(/-/g, ' ') : null;
 }
 
+// `opts.game` (a game key like "scarlet-violet") is written as a Showdown
+// team header, `=== [game] Team name ===`. Showdown ignores the unknown
+// format, but parseShowdown reads it back so an import keeps the game.
 export async function teamToShowdown(
   members: (TeamMember | null)[],
+  opts?: { name?: string; game?: string },
 ): Promise<string> {
   const filled = (members || []).filter(
     (m): m is TeamMember => Boolean(m && m.name),
@@ -57,7 +61,11 @@ export async function teamToShowdown(
     }),
   );
 
-  return filled
+  const header = opts?.game
+    ? '=== [' + opts.game + '] ' + (opts.name || '').trim() + ' ===\n\n'
+    : '';
+
+  return header + filled
     .map((m, i) => {
       const detail = details[i];
       const lines: string[] = [];
@@ -146,10 +154,20 @@ const slug = (s: string) =>
 export function parseShowdown(
   text: string,
   valid: Set<string>,
-): { members: TeamMember[]; skipped: string[] } {
+): { members: TeamMember[]; skipped: string[]; game?: string; name?: string } {
   const members: TeamMember[] = [];
   const skipped: string[] = [];
-  const blocks = text.replace(/\r/g, '').split(/\n\s*\n/);
+  // Optional header written by teamToShowdown: "=== [game] Team name ===".
+  let game: string | undefined;
+  let teamName: string | undefined;
+  text = text.replace(/\r/g, '');
+  const h = /^\s*===\s*(?:\[([^\]]*)\])?\s*(.*?)\s*===[^\n]*\n?/.exec(text);
+  if (h) {
+    if (h[1] && /^[a-z0-9-]+$/.test(h[1].trim())) game = h[1].trim();
+    if (h[2]) teamName = h[2];
+    text = text.slice(h[0].length);
+  }
+  const blocks = text.split(/\n\s*\n/);
 
   for (const block of blocks) {
     const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -224,5 +242,5 @@ export function parseShowdown(
     m.ivs = ivs;
     members.push(m);
   }
-  return { members, skipped };
+  return { members, skipped, game, name: teamName };
 }
