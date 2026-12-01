@@ -6,7 +6,7 @@ import {
   type MoveMeta,
 } from '../api/client';
 import { cap, pageMemory } from '../lib/shared';
-import { ANYTHING_GOES, WIDEST_GAME_LABEL } from '../lib/games';
+import { WIDEST_GAME_LABEL } from '../lib/games';
 import { slugLabel } from '../lib/slugLabel';
 import { NameSearchBox } from '../components/NameSearchBox';
 import { LastSearchChip } from '../components/LastSearchChip';
@@ -28,11 +28,6 @@ export function ItemsPage() {
   const [detail, setDetail] = useState<ItemDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const { recordLastSearch } = useAuth();
-  // Start the item search on the selected game (none for All games / Anything goes).
-  const [startGame] = useState(() => {
-    const g = pageMemory.get('game');
-    return g && g !== ANYTHING_GOES ? { game: g } : undefined;
-  });
 
   useEffect(() => {
     api
@@ -72,7 +67,6 @@ export function ItemsPage() {
         items={list}
         placeholder="Search for an item…"
         initialValue={q}
-        filterDefaults={startGame}
         iconFor={(name) => ITEM_BASE + name + '.png'}
         onSearch={(name) => {
           recordLastSearch({ kind: 'item', name });
