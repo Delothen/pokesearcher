@@ -29,7 +29,8 @@ jobs:
       - name: Report and write changes
         run: |
           python scripts/sync_champions.py --write | tee sync_summary.txt
-
+      - name: Refresh Showdown item games
+        run: python scripts/build_showdown_item_games.py
       - name: Rebuild seed
         working-directory: backend
         run: python manage.py build_reference_db
