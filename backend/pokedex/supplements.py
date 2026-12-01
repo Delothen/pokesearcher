@@ -204,6 +204,18 @@ ITEM_GAME_EFFECTS = {
 Ghost-type moves by 20%. It no longer changes Giratina's form: the \
 Griseous Core does that.",
     },
+    # Primal Reversion only exists in these games; PokeAPI's effect text is
+    # the old Embedded Tower one.
+    "red-orb": {
+        "games": ["omega-ruby-alpha-sapphire", "ultra-sun-ultra-moon"],
+        "effect": "Held: Allows Groudon to undergo Primal Reversion into \
+Primal Groudon.",
+    },
+    "blue-orb": {
+        "games": ["omega-ruby-alpha-sapphire", "ultra-sun-ultra-moon"],
+        "effect": "Held: Allows Kyogre to undergo Primal Reversion into \
+Primal Kyogre.",
+    },
 }
 
 # ---- G-Max moves (Sword / Shield) --------------------------------------------
