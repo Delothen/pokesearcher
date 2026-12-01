@@ -1667,7 +1667,8 @@ def fetch_item(name):
     data = None
     # Z-Crystals only exist as "<name>--held" / "<name>--bag" on PokeAPI.
     # Through _get_json: cached + throttled.
-    for candidate in (slug, slug + "--held"):
+    for candidate in (slug, slug + "--held", slug + "--merge",
+                      slug + "--split"):
         data = _get_json(POKEAPI_ITEM.format(quote(candidate)))
         if data is not None:
             break
@@ -3551,7 +3552,8 @@ def item_games_of(name):
     item set). [] when the item is unknown."""
     data = None
     slug = _ability_slug(name)
-    for candidate in (slug, slug + "--held"):
+    for candidate in (slug, slug + "--held", slug + "--merge",
+                      slug + "--split"):
         data = _get_json(POKEAPI_ITEM.format(quote(candidate)))
         if data is not None:
             break
