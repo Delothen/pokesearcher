@@ -1,0 +1,51 @@
+name: Sync Champions data
+
+# Daily check of Pokemon Showdown's Champions data. If the seed is behind, opens
+# a PR (never pushes to main) so a human reviews before deploy.yml ships it.
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Report and write changes
+        run: |
+          python scripts/sync_champions.py --write | tee sync_summary.txt
+
+      - name: Rebuild seed
+        working-directory: backend
+        run: python manage.py build_reference_db
+
+      - name: Run tests
+        working-directory: backend
+        run: python manage.py test
+
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: auto/sync-champions
+          delete-branch: true
+          title: "Sync Champions data"
+          commit-message: "Sync Champions data from Showdown"
+          add-paths: |
+            backend/pokedex/data/*.json
+            backend/pokedex/data/reference.sqlite3
+          body-path: sync_summary.txt
