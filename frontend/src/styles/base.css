@@ -2908,11 +2908,17 @@ body .evo-node[aria-current="true"] {
 
 /* The "log in / create an account to save" prompt for logged-out users. */
 .team-save-prompt {
-  margin-top: 16px;
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, calc(100% - 24px));
+  box-sizing: border-box;
+  z-index: 1000;
   padding: 14px 16px;
   border-radius: 12px;
   background: var(--panel-2);
-  box-shadow: 0 0 0 1px var(--border, rgba(128, 128, 128, 0.3));
+  box-shadow: 0 0 0 1px var(--border, rgba(128, 128, 128, 0.3)), 0 8px 28px rgba(0, 0, 0, 0.45);
 }
 
 .team-save-prompt p { margin: 0 0 12px; font-size: 0.95rem; }
