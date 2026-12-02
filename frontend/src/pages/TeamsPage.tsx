@@ -5,8 +5,9 @@ import {
 } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { cap, homeShinyUrl } from '../lib/shared';
-import { gameLabel } from '../lib/games';
+import { gameLabel, GAME_OPTIONS } from '../lib/games';
 import { TeamSlotGrid } from '../components/TeamSlotGrid';
+import { TeamSearchBar } from '../components/TeamSearchBar';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { teamToShowdown, downloadText, parseShowdown } from '../lib/showdown';
 import { copyTextAsync } from '../lib/clipboard';
@@ -83,6 +84,11 @@ export function TeamsPage() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
+  // search + filters for the list of saved teams
+  const [q, setQ] = useState('');
+  const [fGame, setFGame] = useState('');
+  const [fGimmick, setFGimmick] = useState('');
+  const [sort, setSort] = useState('newest');
   // the draft belongs to the account that made it (or the signed-out visitor)
   useEffect(() => {
     if (ready) setDraft(readDraft(user || ''));
@@ -154,6 +160,36 @@ export function TeamsPage() {
     }
     return () => { cancelled = true; };
   }, [user]);
+
+  // The saved teams after the search box and filters. "Newest first" keeps the
+  // order the server sent; the others reorder it.
+  const shown = useMemo(() => {
+    if (!teams) return null;
+    const needle = q.trim().toLowerCase();
+    const kinds = (t: Team) => {
+      const k = new Set<string>();
+      for (const m of t.members) {
+        const nm = m.name || '';
+        if (nm.includes('-mega')) k.add('mega');
+        else if (nm.includes('-gmax') || nm.includes('-eternamax')) k.add('gmax');
+        else if (nm.includes('-tera') || nm.includes('-stellar')) k.add('tera');
+      }
+      return k;
+    };
+    let out = teams.filter((t) => {
+      if (fGame && t.game !== fGame) return false;
+      if (fGimmick && !kinds(t).has(fGimmick)) return false;
+      if (needle) {
+        const hay = (t.name + ' ' + t.members.map((m) => (m.name || '') + ' ' + (m.nickname || '')).join(' ')).toLowerCase();
+        if (!hay.includes(needle.replace(/\s+/g, '-')) && !hay.includes(needle)) return false;
+      }
+      return true;
+    });
+    if (sort === 'oldest') out = [...out].reverse();
+    else if (sort === 'name') out = [...out].sort((a, b) => a.name.localeCompare(b.name));
+    else if (sort === 'name_desc') out = [...out].sort((a, b) => b.name.localeCompare(a.name));
+    return out;
+  }, [teams, q, fGame, fGimmick, sort]);
 
   if (!ready) {
     return <section className="search-section"><p className="empty">Loading…</p></section>;
@@ -282,7 +318,42 @@ export function TeamsPage() {
     <section className="search-section teams-page">
       <div className="team-builder-head">
         <h1>My Teams</h1>
-        <div className="team-card-actions">
+      </div>
+
+      <div className="my-teams-search-row">
+        <TeamSearchBar
+          value={q}
+          onChange={setQ}
+          placeholder="Search your teams by name or Pokémon…"
+          activeCount={[fGame, fGimmick, sort !== 'newest' ? sort : ''].filter(Boolean).length}
+          onClear={() => { setFGame(''); setFGimmick(''); setSort('newest'); }}
+          fields={[
+            {
+              id: 'game', label: 'Game', value: fGame, onChange: setFGame,
+              anyLabel: 'All games',
+              options: GAME_OPTIONS.map((g) => ({ value: g.key, label: g.label })),
+            },
+            {
+              id: 'gimmick', label: 'Gimmick', value: fGimmick, onChange: setFGimmick,
+              anyLabel: 'Any gimmick',
+              options: [
+                { value: 'mega', label: 'Mega' },
+                { value: 'gmax', label: 'G-Max' },
+                { value: 'tera', label: 'Tera' },
+              ],
+            },
+            {
+              id: 'sort', label: 'Sort by', value: sort, onChange: setSort,
+              options: [
+                { value: 'newest', label: 'Newest first' },
+                { value: 'oldest', label: 'Oldest first' },
+                { value: 'name', label: 'Name (A–Z)' },
+                { value: 'name_desc', label: 'Name (Z–A)' },
+              ],
+            },
+          ]}
+        />
+        <div className="team-card-actions my-teams-actions">
           <input
             ref={fileRef}
             type="file"
@@ -328,15 +399,17 @@ export function TeamsPage() {
           You have no teams yet.{' '}
           <Link to="/team/builder?new=1">Build your first one</Link>.
         </p>
+      ) : shown && shown.length === 0 ? (
+        <p className="empty">No teams match that search.</p>
       ) : (
         <div className="teams-list">
-          {teams.map((t) => (
+          {(shown || teams).map((t) => (
             <div className="team-card" key={t.id}>
               <div className="team-card-head">
-                <h3>
-                  {cap(t.name)}{' '}
-                  <span className="team-game-tag">{t.game ? gameLabel(t.game) : 'All games'}</span>
-                </h3>
+                <div className="my-team-title">
+                  <h3>{cap(t.name)}</h3>
+                  <span className="my-team-meta">{t.game ? gameLabel(t.game) : 'All games'}</span>
+                </div>
                 <div className="team-card-actions">
                   <Link className="btn btn-ghost btn-sm" to={'/team/builder?edit=' + t.id}>
                     Edit

@@ -2071,7 +2071,7 @@ body .evo-node[aria-current="true"] {
   align-items: start;
 }
 
-.evo-line { min-width: 0; }
+.evo-line { min-width: 0; justify-self: center; }
 
 /* types with the Male / Female buttons right under them */
 .types-col {

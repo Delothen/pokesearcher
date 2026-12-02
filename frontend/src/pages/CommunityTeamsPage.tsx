@@ -10,6 +10,7 @@ import { cap, homeShinyUrl } from '../lib/shared';
 import { teamToShowdown, downloadText } from '../lib/showdown';
 import { GAME_OPTIONS } from '../lib/games';
 import { TeamSlotGrid } from '../components/TeamSlotGrid';
+import { TeamSearchBar } from '../components/TeamSearchBar';
 import { UserAvatar, UserOverlay } from '../components/UserOverlay';
 import '../styles/pages/CommunityTeams.css';
 
@@ -238,62 +239,41 @@ export function CommunityTeamsPage() {
         <h1>Community Teams</h1>
       </div>
 
-      <div className="community-teams-controls">
-        <input
-          className="community-teams-search"
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search by team, Pokémon, or trainer…"
-          aria-label="Search community teams"
-        />
-        <select
-          className="community-teams-select"
-          value={game}
-          onChange={(e) => setGame(e.target.value)}
-          aria-label="Filter by game"
-        >
-          <option value="">All games</option>
-          {GAME_OPTIONS.map((g) => (
-            <option key={g.key} value={g.key}>{g.label}</option>
-          ))}
-        </select>
-        <select
-          className="community-teams-select"
-          value={gimmick}
-          onChange={(e) => setGimmick(e.target.value)}
-          aria-label="Filter by gimmick"
-        >
-          <option value="">Any gimmick</option>
-          {GIMMICKS.map((g) => (
-            <option key={g.key} value={g.key}>{g.label}</option>
-          ))}
-        </select>
-        <select
-          className="community-teams-select"
-          value={ratingF}
-          onChange={(e) => setRatingF(e.target.value)}
-          aria-label="Filter by rating"
-        >
-          <option value="">Any rating ({ratingCounts['']})</option>
-          <option value="5">5 stars ({ratingCounts['5']})</option>
-          <option value="4">4 stars ({ratingCounts['4']})</option>
-          <option value="3">3 stars ({ratingCounts['3']})</option>
-          <option value="2">2 stars ({ratingCounts['2']})</option>
-          <option value="1">1 star ({ratingCounts['1']})</option>
-          <option value="none">Unrated ({ratingCounts['none']})</option>
-        </select>
-        <select
-          className="community-teams-select"
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-          aria-label="Sort"
-        >
-          {SORTS.map((s) => (
-            <option key={s.key} value={s.key}>{s.label}</option>
-          ))}
-        </select>
-      </div>
+      <TeamSearchBar
+        value={q}
+        onChange={setQ}
+        placeholder="Search by team, Pokémon, or trainer…"
+        activeCount={[game, gimmick, ratingF, sort !== 'newest' ? sort : ''].filter(Boolean).length}
+        onClear={() => { setGame(''); setGimmick(''); setRatingF(''); setSort('newest'); }}
+        fields={[
+          {
+            id: 'game', label: 'Game', value: game, onChange: setGame,
+            anyLabel: 'All games',
+            options: GAME_OPTIONS.map((g) => ({ value: g.key, label: g.label })),
+          },
+          {
+            id: 'gimmick', label: 'Gimmick', value: gimmick, onChange: setGimmick,
+            anyLabel: 'Any gimmick',
+            options: GIMMICKS.map((g) => ({ value: g.key, label: g.label })),
+          },
+          {
+            id: 'rating', label: 'Rating', value: ratingF, onChange: setRatingF,
+            anyLabel: `Any rating (${ratingCounts['']})`,
+            options: [
+              { value: '5', label: `5 stars (${ratingCounts['5']})` },
+              { value: '4', label: `4 stars (${ratingCounts['4']})` },
+              { value: '3', label: `3 stars (${ratingCounts['3']})` },
+              { value: '2', label: `2 stars (${ratingCounts['2']})` },
+              { value: '1', label: `1 star (${ratingCounts['1']})` },
+              { value: 'none', label: `Unrated (${ratingCounts['none']})` },
+            ],
+          },
+          {
+            id: 'sort', label: 'Sort by', value: sort, onChange: setSort,
+            options: SORTS.map((x) => ({ value: x.key, label: x.label })),
+          },
+        ]}
+      />
 
       {!visible || !listReady ? (
         <p className="empty">Loading…</p>

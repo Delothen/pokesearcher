@@ -33,3 +33,34 @@
   vertical-align: middle;
   opacity: 0.85;
 }
+
+/* My Teams: search bar on the left, Import / New team on the right. */
+.my-teams-search-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.my-teams-search-row .team-search-wrapper {
+  flex: 1 1 360px;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.my-teams-actions { flex: 0 0 auto; }
+
+/* Game under the team name, plain text (same spot as Community Teams). */
+.my-team-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.my-team-meta { color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 600px) {
+  .my-teams-actions { width: 100%; }
+}
