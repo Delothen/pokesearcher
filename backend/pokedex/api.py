@@ -712,6 +712,20 @@ def _add_home_fallback(pokemon_id, normal, shiny, game="scarlet-violet"):
                 shiny[game] = shiny_url
 
 
+def _add_champions_latest_fallback(present, normal, shiny):
+    """Champions is in the roster (`present`) but PokeAPI has no Champions
+    sprite yet: show the Pokémon's most recent sprite from another game
+    until the Champions one is added."""
+    if "champions" not in present or "champions" in normal:
+        return
+    for game in _NEWEST_FIRST:
+        if game != "champions" and normal.get(game):
+            normal["champions"] = normal[game]
+            if shiny.get(game):
+                shiny["champions"] = shiny[game]
+            return
+
+
 def _ability_slug(name):
     """"Power Construct" / "power_construct" / "Poké Ball" ->
     "power-construct" / "poke-ball" (PokeAPI's name format)."""
@@ -2917,6 +2931,8 @@ def _form_entry(name, species_name, data, current, extra_games=(),
     if "scarlet-violet" in present:
         _add_home_fallback(
             data.get("id"), sprites_by_gen, shiny_sprites_by_gen)
+    _add_champions_latest_fallback(
+        present, sprites_by_gen, shiny_sprites_by_gen)
     games = [(vg, lbl) for vg, lbl in VERSION_GROUPS if vg in present]
     return {
         **_female_sprites(raw, both_genders),
@@ -4832,6 +4848,7 @@ def fetch_pokemon(name):
     games = [(vg, label) for vg, label in VERSION_GROUPS if vg in present]
     if "scarlet-violet" in present:
         _add_home_fallback(data.get("id"), sprites_by_gen, shiny_by_gen)
+    _add_champions_latest_fallback(present, sprites_by_gen, shiny_by_gen)
     national_id = None
     for p in species.get("pokedex_numbers") or []:
         if (p.get("pokedex") or {}).get("name") == "national":
