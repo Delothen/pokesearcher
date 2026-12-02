@@ -114,14 +114,18 @@ export function Layout() {
           Data from{' '}
           <a href="https://pokeapi.co" target="_blank" rel="noopener">
             PokeAPI
-          </a>{' '}
-          and{' '}
+          </a>
+          ,{' '}
           <a
             href="https://bulbapedia.bulbagarden.net"
             target="_blank"
             rel="noopener"
           >
             Bulbapedia
+          </a>{' '}
+          and{' '}
+          <a href="https://pokemonshowdown.com" target="_blank" rel="noopener">
+            Pokémon Showdown
           </a>
         </span>
       </footer>
