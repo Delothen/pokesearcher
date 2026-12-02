@@ -43,7 +43,14 @@ def main(write):
     want, unknown = set(), []
     for sid in legal_species:
         slug = by_norm.get(sid)
-        (want.add(slug) if slug else unknown.append(sid))
+        if slug:
+            want.add(slug)
+            continue
+        # Showdown uses one id for a species with several seed forms
+        # (indeedee, squawkabilly, toxtricity...): take every plain form.
+        forms = [s for n, s in by_norm.items() if n.startswith(sid)
+                 and not any(x in s for x in ("mega", "gmax", "totem"))]
+        (want.update(forms) if forms else unknown.append(sid))
 
     added = sorted(want - have)
     # Showdown uses base-form ids (mimikyu), the seed uses form slugs, so
@@ -100,11 +107,11 @@ def main(write):
     for slug in sorted(want | set(added)):
         if any(r[1] == GAME for r in extra.get(slug) or []):
             continue
-        sid = norm(slug)
-        body = ls_entries.get(sid)
-        if body is None:   # forms without their own learnset: use the base species
-            base = re.split(r"-(?:mega|alola|galar|hisui|paldea)", slug)[0]
-            body = ls_entries.get(norm(base))
+        parts, body = slug.split("-"), None
+        for i in range(len(parts), 0, -1):   # longest matching name prefix
+            body = ls_entries.get(norm("-".join(parts[:i])))
+            if body is not None:
+                break
         if body is None:
             nomatch.append(slug)
             continue
