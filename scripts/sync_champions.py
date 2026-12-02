@@ -89,6 +89,35 @@ def main(write):
     if write:
         (DATA / "move_game_overrides_auto.json").write_text(json.dumps(ov, separators=(",", ":"), sort_keys=True))
 
+    # Champions learnsets from Showdown -> extra_learnsets.json. PokeAPI has no
+    # Champions moves for newly added Pokemon, and the site only uses these
+    # rows where PokeAPI has none, so existing data is never contradicted.
+    ls_entries = {k: b for k, b in re.findall(
+        r"\n\t(\w+): \{\n\t\tlearnset: \{(.*?)\n\t\t\},?\n", fetch("learnsets"), re.S)}
+    mslug = {norm(m): m for m in seed("move_list.json")}
+    extra = seed("extra_learnsets.json") or {}
+    new_rows, nomatch = {}, []
+    for slug in sorted(want | set(added)):
+        if any(r[1] == GAME for r in extra.get(slug) or []):
+            continue
+        sid = norm(slug)
+        body = ls_entries.get(sid)
+        if body is None:   # forms without their own learnset: use the base species
+            base = re.split(r"-(?:mega|alola|galar|hisui|paldea)", slug)[0]
+            body = ls_entries.get(norm(base))
+        if body is None:
+            nomatch.append(slug)
+            continue
+        moves = sorted({mslug[m] for m in re.findall(r"\n\t\t\t(\w+): \[", body) if m in mslug})
+        if moves:
+            new_rows[slug] = [[m, GAME, 0, "machine"] for m in moves]
+    print(f"Champions learnsets to add for {len(new_rows)} Pokemon; no Showdown learnset: {nomatch}")
+    if write and new_rows:
+        for slug, rows in new_rows.items():
+            extra[slug] = [r for r in extra.get(slug) or [] if r[1] != GAME] + rows
+        (DATA / "extra_learnsets.json").write_text(json.dumps(extra, separators=(",", ":")))
+        print("wrote extra_learnsets.json (Champions learnsets)")
+
     if write and (added or removed):
         for s in added:
             games[s].append(GAME)
