@@ -18,12 +18,14 @@ import logging
 import os
 import threading
 import time
+from hashlib import sha256
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
+from django.core.cache import cache as _login_cache
 from django.db import transaction
 from django.db.models import Avg, Count
 from django.http import HttpResponse, HttpResponseNotFound
@@ -1514,6 +1516,21 @@ class RegisterAPIView(APIView):
             {"username": user.username}, status=status.HTTP_201_CREATED)
 
 
+# Brute-force protection: after _LOGIN_MAX_FAILS wrong passwords for the same
+# username from the same address, further attempts are refused for
+# _LOGIN_LOCK_SECONDS (counted from the first failure), even with the right
+# password. A successful login clears the count. Unknown usernames are counted
+# the same way, so the response never reveals whether an account exists.
+# Counts live in Django's cache (per worker process).
+_LOGIN_MAX_FAILS = 5
+_LOGIN_LOCK_SECONDS = 15 * 60
+
+
+def _login_fail_key(request, username):
+    who = (username or "").strip().lower() + "|" + request.META.get("REMOTE_ADDR", "")
+    return "login-fails:" + sha256(who.encode("utf-8")).hexdigest()
+
+
 class LoginAPIView(APIView):
     permission_classes = [AllowAny]
 
@@ -1522,14 +1539,26 @@ class LoginAPIView(APIView):
         if not ser.is_valid():
             return Response(
                 {"errors": ser.errors}, status=status.HTTP_400_BAD_REQUEST)
+        key = _login_fail_key(request, ser.validated_data["username"])
+        if _login_cache.get(key, 0) >= _LOGIN_MAX_FAILS:
+            return Response(
+                {"errors": {"detail": "Too many failed attempts. "
+                            "Please try again in 15 minutes."}},
+                status=status.HTTP_429_TOO_MANY_REQUESTS)
         user = authenticate(
             username=ser.validated_data["username"],
             password=ser.validated_data["password"],
         )
         if user is None:
+            _login_cache.add(key, 0, timeout=_LOGIN_LOCK_SECONDS)
+            try:
+                _login_cache.incr(key)
+            except ValueError:   # the window expired between add() and incr()
+                _login_cache.set(key, 1, timeout=_LOGIN_LOCK_SECONDS)
             return Response(
                 {"errors": {"detail": "Invalid credentials."}},
                 status=status.HTTP_400_BAD_REQUEST)
+        _login_cache.delete(key)
         login(request, user)
         return Response({"username": user.username})
 

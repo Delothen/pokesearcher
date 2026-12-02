@@ -652,6 +652,10 @@ class RegisterEndpointTests(TestCase):
 
 
 class LoginEndpointTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()   # failed-login counts must not leak between tests
+
     def test_valid_credentials_log_in(self):
         User.objects.create_user("bob", password="secret123")
         response = self.client.post(
@@ -676,6 +680,44 @@ class LoginEndpointTests(TestCase):
             {"username": "ghost", "password": "secret123"},
             content_type="application/json")
         self.assertEqual(response.status_code, 400)
+
+
+class LoginRateLimitTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        User.objects.create_user("bob", password="secret123")
+        self.addCleanup(cache.clear)
+
+    def _login(self, password, username="bob"):
+        return self.client.post(
+            "/api/login/",
+            {"username": username, "password": password},
+            content_type="application/json")
+
+    def test_locks_out_after_five_wrong_passwords(self):
+        for _ in range(5):
+            self.assertEqual(self._login("wrong").status_code, 400)
+        # Now even the right password is refused.
+        self.assertEqual(self._login("secret123").status_code, 429)
+
+    def test_successful_login_resets_the_count(self):
+        for _ in range(4):
+            self._login("wrong")
+        self.assertEqual(self._login("secret123").status_code, 200)
+        for _ in range(4):
+            self.assertEqual(self._login("wrong").status_code, 400)
+
+    def test_unknown_usernames_are_limited_too(self):
+        for _ in range(5):
+            self._login("x", username="ghost")
+        self.assertEqual(self._login("x", username="ghost").status_code, 429)
+
+    def test_other_usernames_are_not_affected(self):
+        User.objects.create_user("amy", password="secret123")
+        for _ in range(5):
+            self._login("wrong")
+        self.assertEqual(self._login("secret123", username="amy").status_code, 200)
 
 
 class LogoutEndpointTests(TestCase):
