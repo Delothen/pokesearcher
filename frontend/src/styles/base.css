@@ -3009,7 +3009,7 @@ body .evo-node[aria-current="true"] {
   margin-bottom: 10px;
 }
 
-.team-card-head h3 { margin: 0; line-height: 1.2; }
+.team-card-head h3 { margin: 0; }
 
 .team-card-actions {
   display: flex;
@@ -3027,7 +3027,7 @@ body .evo-node[aria-current="true"] {
   flex-wrap: wrap;
 }
 
-.shared-team-head h1 { margin: 0; line-height: 1.2; }
+.shared-team-head h1 { margin: 0; }
 
 /* Star rating sits to the left of Open in team builder, both at the right. */
 .shared-team-side {
