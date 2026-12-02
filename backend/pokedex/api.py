@@ -4521,7 +4521,7 @@ def _finish_moves(rows):
     """
     trs = None
     levelled, other = [], []
-    kinds = {k: [] for k in ("TM", "TR", "Egg", "Sketch", "Mirror Herb")}
+    kinds = {k: [] for k in ("TM", "TR", "Train", "Egg", "Sketch", "Mirror Herb")}
     for m in rows or []:
         row = dict(m)
         method = row.get("method")
@@ -4533,7 +4533,8 @@ def _finish_moves(rows):
                               for r in rows) else {})
             is_tr = (row.get("version_group") == "sword-shield"
                      and row["name"] in trs)
-            row["level_label"] = "TR" if is_tr else "TM"
+            row["level_label"] = ("Train" if row.get("version_group") == "champions"
+                                  else "TR" if is_tr else "TM")
             kinds[row["level_label"]].append(row)
         elif method in _METHOD_LABELS:
             row["level_label"] = _METHOD_LABELS[method]
@@ -4546,7 +4547,7 @@ def _finish_moves(rows):
             other.append(row)
     key = lambda m: (m["name"], m["version_group"])
     out = sorted(levelled, key=lambda m: (m.get("level", 0), m["name"]))
-    for label in ("TM", "TR", "Egg", "Sketch", "Mirror Herb"):
+    for label in ("TM", "TR", "Train", "Egg", "Sketch", "Mirror Herb"):
         out += sorted(kinds[label], key=key)
     return out + other
 

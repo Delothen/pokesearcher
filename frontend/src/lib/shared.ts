@@ -10,6 +10,11 @@ export function cap(s: string | null | undefined): string {
 // (.../other/home/{id}.png) sits next to its shiny twin (.../other/home/shiny/{id}.png).
 // Returns '' for anything that is not a HOME render, so callers can fall back
 // to the normal sprite.
+// "dragon-dance" -> "Dragon Dance"
+export function prettyName(s: string | null | undefined): string {
+  return String(s || '').split('-').map(cap).join(' ');
+}
+
 export function homeShinyUrl(sprite: string | null | undefined): string {
   if (!sprite) return '';
   const home = '/other/home/';

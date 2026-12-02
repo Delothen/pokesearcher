@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api, type MoveMeta } from '../api/client';
-import { cap, fmtPriority } from '../lib/shared';
+import { cap, fmtPriority, prettyName } from '../lib/shared';
 import { FilterBar } from './FilterBar';
 import { RowSpacer, useVirtualRows } from '../lib/useVirtualRows';
 import { TypeBadge } from './TypeBadge';
@@ -151,7 +151,7 @@ export function MovesTable({
                       className="move-link"
                       to={'/moves?q=' + encodeURIComponent(r.name)}
                     >
-                      {cap(r.name)}
+                      {prettyName(r.name)}
                     </Link>
                   </td>
                   <td>{r.level}</td>
