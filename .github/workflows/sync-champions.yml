@@ -1,7 +1,9 @@
 name: Sync Champions data
 
-# Daily check of Pokemon Showdown's Champions data. If the seed is behind, opens
-# a PR (never pushes to main) so a human reviews before deploy.yml ships it.
+# Daily check of Pokemon Showdown's Champions data. If the seed is behind, it
+# rebuilds the seed, runs the tests, and only if they pass commits straight to
+# main and triggers deploy.yml (pushes made with GITHUB_TOKEN do not start other
+# workflows by themselves, so the deploy is started explicitly).
 on:
   schedule:
     - cron: "0 9 * * *"
@@ -9,7 +11,7 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
+  actions: write
 
 jobs:
   sync:
@@ -39,14 +41,24 @@ jobs:
         working-directory: backend
         run: python manage.py test
 
-      - name: Open pull request
-        uses: peter-evans/create-pull-request@v7
-        with:
-          branch: auto/sync-champions
-          delete-branch: true
-          title: "Sync Champions data"
-          commit-message: "Sync Champions data from Showdown"
-          add-paths: |
-            backend/pokedex/data/*.json
-            backend/pokedex/data/reference.sqlite3
-          body-path: sync_summary.txt
+      - name: Commit to main if the data changed
+        id: commit
+        run: |
+          # The sync script prints "wrote ..." only when it changed something.
+          if ! grep -q '^wrote' sync_summary.txt; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add backend/pokedex/data/reference.sqlite3
+          git commit -m "Sync Champions data from Showdown"
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the update
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
