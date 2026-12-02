@@ -5,6 +5,7 @@ import {
 } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { cap, homeShinyUrl } from '../lib/shared';
+import { gameLabel } from '../lib/games';
 import { TeamSlotGrid } from '../components/TeamSlotGrid';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { teamToShowdown, downloadText, parseShowdown } from '../lib/showdown';
@@ -332,7 +333,10 @@ export function TeamsPage() {
           {teams.map((t) => (
             <div className="team-card" key={t.id}>
               <div className="team-card-head">
-                <h3>{cap(t.name)}</h3>
+                <h3>
+                  {cap(t.name)}{' '}
+                  <span className="team-game-tag">{t.game ? gameLabel(t.game) : 'All games'}</span>
+                </h3>
                 <div className="team-card-actions">
                   <Link className="btn btn-ghost btn-sm" to={'/team/builder?edit=' + t.id}>
                     Edit
