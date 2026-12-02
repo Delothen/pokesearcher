@@ -306,19 +306,6 @@ export function CommunityTeamsPage() {
                   </span>
                 </div>
                 <div className="community-team-side">
-                <div className="team-card-actions community-team-actions">
-                  <Link className="btn btn-sm" to={'/team/builder?open=' + encodeURIComponent(t.code)}>
-                    Open in team builder
-                  </Link>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => exportShowdown(t)}
-                    disabled={busyExport === t.code}
-                  >
-                    {busyExport === t.code ? 'Preparing…' : 'Export team to file'}
-                  </button>
-                </div>
                   <div
                     className="community-team-rating"
                     title={user ? 'Rate this team' : 'Sign in to rate this team'}
@@ -361,6 +348,19 @@ export function CommunityTeamsPage() {
                         : 'No ratings yet'}
                     </span>
                   </div>
+                <div className="team-card-actions community-team-actions">
+                  <Link className="btn btn-sm" to={'/team/builder?open=' + encodeURIComponent(t.code)}>
+                    Open in team builder
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => exportShowdown(t)}
+                    disabled={busyExport === t.code}
+                  >
+                    {busyExport === t.code ? 'Preparing…' : 'Export team to file'}
+                  </button>
+                </div>
                 </div>
               </div>
               <TeamSlotGrid

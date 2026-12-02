@@ -102,9 +102,6 @@ export function SharedTeamPage() {
       <div className="shared-team-head">
         <h1>{cap(shared.name)}</h1>
         <div className="shared-team-side">
-          <Link className="btn btn-sm" to={'/team/builder?open=' + encodeURIComponent(code!)}>
-            Open in team builder
-          </Link>
           <div className="shared-team-rate" title="Rate this team">
             {[1, 2, 3, 4, 5].map((n) => (
               <button
@@ -123,6 +120,9 @@ export function SharedTeamPage() {
                 : 'No ratings yet'}
             </span>
           </div>
+          <Link className="btn btn-sm" to={'/team/builder?open=' + encodeURIComponent(code!)}>
+            Open in team builder
+          </Link>
         </div>
       </div>
       <p className="shared-team-by">
