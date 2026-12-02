@@ -26,7 +26,7 @@ I created the website PokéSearcher because I often have to go through different
   
 <img width="2556" height="1438" alt="image" src="https://github.com/user-attachments/assets/fef3baca-1017-4014-9d2a-e9a39b8355f9" />
 
-- **Sprites:** Find a Pokémon's sprite by selecting the Pokémon and game, including shiny sprites and alternate forms when available.
+- **Sprites:** Find a Pokémon's sprite by searching for a Pokémon, which includes shiny sprites and alternate forms when available.
   
 <img width="2559" height="1438" alt="image" src="https://github.com/user-attachments/assets/039b29e1-f4e7-423e-8cd0-d3d7db4ddf76" />
 
