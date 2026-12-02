@@ -66,11 +66,10 @@ def main(write):
     print(f"  unknown to seed ({len(unknown)}): {sorted(unknown)}")
 
     iv = seed("item_games_verified.json")
-    cur = iv.get(GAME, [])
-    cur = [x for x in cur if norm(x) not in HOLD_IT]
-    cur_n = {norm(x) for x in cur}
+    cur_items = [x for x in iv.get(GAME, []) if norm(x) not in HOLD_IT]
+    cur_n = {norm(x) for x in cur_items}
     new_items = sorted(legal_items - cur_n - HOLD_IT)
-    print(f"Items: showdown legal {len(legal_items)}, verified list {len(cur)}; new: {new_items}")
+    print(f"Items: showdown legal {len(legal_items)}, verified list {len(cur_items)}; new: {new_items}")
 
     abil_n = {norm(a) for a in seed("ability_list.json")}
     print(f"New abilities not in ability_list: {sorted(legal_abil - abil_n)}")
@@ -137,8 +136,8 @@ def main(write):
             games[s].remove(GAME)
         (DATA / "pokemon_games_seed.json").write_text(json.dumps(games, separators=(",", ":")))
         print("wrote pokemon_games_seed.json (full merged document)")
-    if write and (new_items or len(cur) != len(iv.get(GAME, []))):
-        iv[GAME] = cur + new_items  # check slug style against existing entries
+    if write and (new_items or len(cur_items) != len(iv.get(GAME, []))):
+        iv[GAME] = cur_items + new_items  # check slug style against existing entries
         (DATA / "item_games_verified.json").write_text(json.dumps(iv, separators=(",", ":")))
         print("wrote item_games_verified.json (review: slug style)")
 
