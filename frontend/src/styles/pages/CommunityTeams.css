@@ -34,15 +34,18 @@
 .community-team-card { padding: 12px 14px; }
 
 .community-team-head {
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
 }
 
-.community-team-title {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
+/* Let the wrappers' children sit directly in the head's grid. */
+.community-team-title,
+.community-team-side { display: contents; }
+
+.community-team-title h3 { grid-column: 1; grid-row: 1; margin: 0; }
+.community-team-meta { grid-column: 1; grid-row: 2; }
 
 .community-team-meta {
   color: var(--muted);
@@ -56,19 +59,14 @@
 
 .community-team-meta b { color: var(--text); font-weight: 600; }
 
-/* Star rating sits to the left of the Open / Export buttons, both at the right. */
-.community-team-side {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 14px;
+/* Rating sits top-right (name row); Open / Export sit bottom-right (username row). */
+.community-team-side .community-team-actions {
+  grid-column: 2; grid-row: 2; justify-self: end;
+  justify-content: flex-end; margin-top: 0;
 }
 
-.community-team-side .community-team-actions { justify-content: flex-end; margin-top: 0; }
-
 .community-team-rating {
+  grid-column: 2; grid-row: 1; justify-self: end;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -121,13 +119,20 @@
 /* Phones: the star rating always sits under the username line. */
 @media (max-width: 600px) {
   .community-team-head {
+    display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
   }
-  .community-team-rating { flex-wrap: wrap; }
-  .community-team-side { align-items: flex-start; justify-content: flex-start; }
-  .community-team-side .community-team-actions { justify-content: flex-start; }
+  .community-team-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .community-team-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .community-team-rating { flex-wrap: wrap; justify-self: auto; }
+  .community-team-side .community-team-actions { justify-content: flex-start; justify-self: auto; }
 }
 
 /* Phones: bigger boxes (easier to tap), star scaled to fit, never squashed. */
