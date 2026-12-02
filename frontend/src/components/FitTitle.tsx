@@ -10,8 +10,8 @@ export function FitTitle({ text, children }: { text: string; children: ReactNode
     const el = ref.current;
     if (!el) return;
     const fit = () => {
-      const base = parseFloat(getComputedStyle(el).fontSize);
       el.style.fontSize = '';
+      const base = parseFloat(getComputedStyle(el).fontSize);
       let size = base;
       while (el.scrollWidth > el.clientWidth + 1 && size > 0.4 * base) {
         size -= 1;

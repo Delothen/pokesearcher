@@ -65,6 +65,30 @@ def main(write):
     move_n = {norm(m if isinstance(m, str) else m.get('name', '')) for m in seed("move_list.json")}
     print(f"New moves not in move_list: {sorted(legal_moves - move_n)}")
 
+    # Champions move rebalances (power/accuracy/pp/type) -> move_game_overrides_auto.json
+    meta, slugs = seed("move_meta.json"), {norm(m): m for m in seed("move_list.json")}
+    ov = {}
+    for k, b in entries(fetch("moves")).items():
+        slug = slugs.get(k)
+        if not slug or slug not in meta:
+            continue
+        cur, ch = meta[slug], {}
+        for fld, key in (("basePower", "power"), ("accuracy", "accuracy"), ("pp", "pp"), ("type", "type")):
+            m = re.search(r"\n\t\t%s: (\"?\w+\"?)," % fld, b)
+            if not m:
+                continue
+            v = m.group(1).strip('"')
+            v = None if v == "true" else v.lower() if fld == "type" else int(v)
+            if v != cur.get(key):
+                ch[key] = v
+        if ch:
+            ov[slug] = {GAME: ch}
+    print(f"Move overrides vs PokeAPI values: {len(ov)}")
+    for s_, v in ov.items():
+        print("  ", s_, v[GAME])
+    if write:
+        (DATA / "move_game_overrides_auto.json").write_text(json.dumps(ov, separators=(",", ":"), sort_keys=True))
+
     if write and (added or removed):
         for s in added:
             games[s].append(GAME)
