@@ -439,9 +439,8 @@ _url_exists_mem_lock = threading.Lock()
 def _url_exists_read_all():
     table = {}
     # The seed: the sprite repo is probed for every Pokemon's Champions /
-    # Z-A / HOME renders and shipped with the code, because the production
-    # VM cannot reach the repo itself. It is the floor the runtime layer
-    # builds on.
+    # Z-A / HOME renders and shipped with the code, so pages load without
+    # waiting on the sprite repo. It is the floor the runtime layer builds on.
     data = store.get("sprite_seed.json")
     if isinstance(data, dict):
         table = {str(k): bool(v) for k, v in data.items()}
@@ -492,8 +491,8 @@ _sprite_seed_lock = threading.Lock()
 def _sprite_seed():
     """The committed sprite seed (data/sprite_seed.json): the probed
     existence of every Pokemon's Champions / Z-A / HOME render. Loaded once
-    per worker and used as the floor of the sprite cache, because the
-    production VM cannot reach the sprite repo to probe it itself."""
+    per worker and used as the floor of the sprite cache, so the site does
+    not have to probe the sprite repo on every page load."""
     global _sprite_seed_cache
     if _sprite_seed_cache is not None:
         return _sprite_seed_cache
@@ -506,11 +505,10 @@ def _sprite_seed():
     return _sprite_seed_cache
 
 
-# The committed species + evolution-chain seeds. The production VM cannot
-# reach PokeAPI, so a fresh /pokemon-species/ or /evolution-chain/ request
-# would fail there and (because _get_json never caches failures) fail forever
-# — which is exactly what made the Form buttons and the evolution trees
-# vanish on the live site. The on-VM runtime cache is the source of truth
+# The committed species + evolution-chain seeds. If PokeAPI cannot be reached,
+# a fresh /pokemon-species/ or /evolution-chain/ request would fail and
+# (because _get_json never caches failures) fail until it comes back — which
+# would make the Form buttons and the evolution trees vanish on the live site. The on-VM runtime cache is the source of truth
 # when it has a record (it wins, and it self-heals a bad seed); the committed
 # seed is the floor, read once per worker, like the sprite seed.
 _SPECIES_SEED_FILE = "species_seed.json"
@@ -556,8 +554,8 @@ def _url_exists_cached(url):
     in-memory / on-disk cache only. For use on hot paths (the evolution tree
     probes every node) where a cold cache would turn one page load into
     dozens of slow probes. Falls back to the committed sprite seed, so the
-    Champions / Z-A checks work from the first load even on a machine that
-    cannot reach the sprite repo. False when the URL is known to be absent
+    Champions / Z-A checks work from the first load even when the sprite
+    repo cannot be reached. False when the URL is known to be absent
     or unknown."""
     with _url_exists_mem_lock:
         if url in _URL_EXISTS_MEM:
@@ -2051,8 +2049,8 @@ def _merge_item_page(page):
 def fetch_item_where(item):
     """fetch_item_where_live(), falling back to the Bulbapedia snapshot in
     the item_locations_snapshot doc (built by ``manage.py
-    build_item_locations``) when the page cannot be read, e.g. on a server
-    with no network."""
+    build_item_locations``) when the page cannot be read, e.g. when
+    Bulbapedia is slow or down."""
     where = _fetch_item_where_live(item)
     if where is None:
         name = (item.get("english_name") or _pretty(item.get("name"))).strip()
@@ -2098,7 +2096,7 @@ def _with_extra_locations(where, name):
     """`where` plus the hand-researched locations in the item_locations_extra
     doc ({item: {game: {"finite": [...], "repeatable": [...], "cost": ""}}}).
     They only fill games Bulbapedia gave no location or price for, so they
-    work without network access (production) and never override a real row."""
+    work without any network access and never override a real row."""
     extra = (store.get("item_locations_extra.json") or {}).get(
         _plain_item_name(name))
     if not extra:
@@ -2208,7 +2206,7 @@ def _pokeapi_throttle():
 
 
 # ---- Network-availability fail-fast -------------------------------------
-# The production VM has no internet. `requests` does not fail fast on a dead
+# If PokeAPI is down or unreachable, `requests` does not fail fast on a dead
 # network: a connection attempt hangs until its timeout (20s here, 30s in
 # views._fetch_pokemon_list). A page load that chains a few uncached
 # PokeAPI calls therefore stalls for tens of seconds — the "the site gets
@@ -2373,8 +2371,8 @@ def _fetch_species(species_name):
     """The PokeAPI species record ({} when unavailable).
 
     Served from the runtime cache when it has the record; otherwise from the
-    committed species seed, because the production VM cannot reach PokeAPI
-    and a fresh fetch would fail (and _get_json never caches a failure). The
+    committed species seed, so pages load fast and still work when PokeAPI is
+    slow or down (and _get_json never caches a failure). The
     runtime cache wins, so a record fetched on a machine that can reach the
     API always overrides the seed."""
     if not species_name:
@@ -6236,8 +6234,8 @@ def _clean_chain(chain):
 def _fetch_chain(species):
     """The PokeAPI evolution chain record of a species ({} when unavailable).
 
-    The runtime cache is consulted first; when it has no record (the
-    production VM cannot reach PokeAPI) the committed evolution-chain seed
+    The runtime cache is consulted first; when it has no record (for example
+    PokeAPI is slow or down) the committed evolution-chain seed
     is used instead — the same floor as _fetch_species, so the evolution
     trees render on the live site."""
     url = (species.get("evolution_chain") or {}).get("url")

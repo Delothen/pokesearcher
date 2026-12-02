@@ -130,8 +130,8 @@ def _doc_fresh(name, max_age):
 def _fetch_pokemon_list():
     """Every base Pokémon plus Mega and Gigantamax forms, sorted by name."""
     if not api._network_available():
-        # No network (the production VM): don't let this 30s request hang the
-        # list — return [] so the caller falls back to the committed cache.
+        # PokeAPI unreachable: don't let this 30s request hang the list —
+        # return [] so the caller falls back to the committed cache.
         return []
     r = requests.get(
         "https://pokeapi.co/api/v2/pokemon",
@@ -306,8 +306,8 @@ def get_move_list():
         return _with_extra_moves(data)
 
     if not api._network_available():
-        # No network (the production VM): nothing to fetch, and the committed
-        # list is already on disk in the normal case — never hang 30s here.
+        # PokeAPI unreachable: nothing to fetch, and the committed list is
+        # already stored in the normal case — never hang 30s here.
         return _with_extra_moves([])
     moves = []
     offset = 0

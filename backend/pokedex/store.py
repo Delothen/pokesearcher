@@ -3,8 +3,8 @@
 Two layers, mirroring how the JSON files worked:
 
 * the **seed**: data/reference.sqlite3, a read-only SQLite file committed with
-  the code (the production VM has no network, so it is the only source for
-  PokeAPI data). Built once by ``manage.py build_reference_db``.
+  the code (so pages load fast and the site keeps working even when PokeAPI
+  is slow or down). Built by ``manage.py build_reference_db``.
 * the **runtime layer**: the ``JsonDoc`` / ``PokeApiCache`` tables of the
   normal Django database, where anything the running site fetches or computes
   is written. It wins over the seed.
