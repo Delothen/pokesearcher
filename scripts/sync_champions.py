@@ -14,6 +14,9 @@ SEED = DATA / "reference.sqlite3"
 BASE = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/champions/"
 GAME = "champions"
 norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
+sys.path.insert(0, str(ROOT / "scripts"))
+import champions_hold
+HOLD_SP, HOLD_IT = champions_hold.ids("species"), champions_hold.ids("items")
 
 
 def fetch(name):
@@ -52,10 +55,11 @@ def main(write):
                  and not any(x in s for x in ("mega", "gmax", "totem"))]
         (want.update(forms) if forms else unknown.append(sid))
 
+    want = {s for s in want if norm(s) not in HOLD_SP}
     added = sorted(want - have)
     # Showdown uses base-form ids (mimikyu), the seed uses form slugs, so
     # "removed" is unreliable: report it, apply only with --prune.
-    removed = sorted(have - want) if "--prune" in sys.argv else []
+    removed = sorted(have - want) if "--prune" in sys.argv else sorted(s for s in have if norm(s) in HOLD_SP)
     print(f"Species: showdown legal {len(legal_species)}, seed has champions on {len(have)}")
     print(f"  to add ({len(added)}): {added}")
     print(f"  possibly gone (NOT applied without --prune; form-name mismatches are likely): {sorted(have - want)}")
@@ -63,8 +67,9 @@ def main(write):
 
     iv = seed("item_games_verified.json")
     cur = iv.get(GAME, [])
+    cur = [x for x in cur if norm(x) not in HOLD_IT]
     cur_n = {norm(x) for x in cur}
-    new_items = sorted(legal_items - cur_n)
+    new_items = sorted(legal_items - cur_n - HOLD_IT)
     print(f"Items: showdown legal {len(legal_items)}, verified list {len(cur)}; new: {new_items}")
 
     abil_n = {norm(a) for a in seed("ability_list.json")}
@@ -132,7 +137,7 @@ def main(write):
             games[s].remove(GAME)
         (DATA / "pokemon_games_seed.json").write_text(json.dumps(games, separators=(",", ":")))
         print("wrote pokemon_games_seed.json (full merged document)")
-    if write and new_items:
+    if write and (new_items or len(cur) != len(iv.get(GAME, []))):
         iv[GAME] = cur + new_items  # check slug style against existing entries
         (DATA / "item_games_verified.json").write_text(json.dumps(iv, separators=(",", ":")))
         print("wrote item_games_verified.json (review: slug style)")

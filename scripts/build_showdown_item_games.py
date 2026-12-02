@@ -9,6 +9,7 @@ it. Re-run it when Showdown adds games or items:
 import json
 import os
 import re
+import sys
 import urllib.error
 import urllib.request
 
@@ -55,6 +56,11 @@ NOT_IN_SV = {
 }
 
 
+sys.path.insert(0, os.path.dirname(__file__))
+import champions_hold
+HOLD_ITEMS = champions_hold.ids("items")
+
+
 def fetch(path):
     try:
         with urllib.request.urlopen(RAW + path, timeout=30) as r:
@@ -99,6 +105,8 @@ def main():
                     flag = o["flag"]
             present = not flag and (b["gen"] is None or b["gen"] <= gen)
             if game in ("scarlet-violet", "sword-shield") and iid in NOT_IN_SV:
+                present = False
+            if game == "champions" and iid in HOLD_ITEMS:
                 present = False
             (inn if present else out).append(iid)
         result[game] = {"in_game": sorted(inn), "not_in_game": sorted(out)}
