@@ -44,7 +44,7 @@ I created the website PokéSearcher because I often have to go through different
 
 - **Community Teams:** Post your team for everyone to see, and you can browse, filter and check out people's teams. You can even rate teams, letting other people know how good they are.
 
-<img width="2553" height="1438" alt="image" src="https://github.com/user-attachments/assets/925704aa-0ca6-4087-96bb-98a585837389" />
+<img width="2554" height="1438" alt="image" src="https://github.com/user-attachments/assets/6521bdd2-d893-4290-8e7d-29971afd4091" />
 
 - **Saved:** Save game-specific or form-specific entries so they are easier to find again.
 
