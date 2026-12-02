@@ -7,10 +7,7 @@ secrets and per-environment values come from environment variables (a `.env`
 file next to manage.py for local development; real env vars on the server).
 """
 
-import sys
 from pathlib import Path
-
-from django.core.exceptions import ImproperlyConfigured
 
 import environ
 
@@ -33,10 +30,6 @@ SECRET_KEY = env('SECRET_KEY', default=_DEV_KEY)
 # (see .env.example), and the production service leaves it unset so it
 # stays off.
 DEBUG = env.bool('DEBUG', default=False)
-
-# Refuse to run in production with the public development key (tests exempt).
-if not DEBUG and SECRET_KEY == _DEV_KEY and 'test' not in sys.argv:
-    raise ImproperlyConfigured('Set SECRET_KEY in the environment.')
 
 ALLOWED_HOSTS = env.list('ALLOWED_HOSTS',
                          default=['localhost', '127.0.0.1'])
