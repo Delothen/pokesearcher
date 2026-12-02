@@ -36,7 +36,7 @@ EXTRA_MOVES = {
 # {move: {game key: {field: value}}}. Fields: power, accuracy, pp, type.
 MOVE_GAME_OVERRIDES = {
     # Pokémon Champions rebalanced a number of moves.
-    "make-it-rain": {"champions": {"accuracy": 95, "pp": 8}},
+    "make-it-rain": {"champions": {"accuracy": 95}},
     "vise-grip": {"champions": {"accuracy": 95}},
     "syrup-bomb": {"champions": {"accuracy": 90}},
 }
