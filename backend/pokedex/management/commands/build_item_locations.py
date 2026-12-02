@@ -9,8 +9,8 @@ from pokedex import api, bulbapedia, store, views
 class Command(BaseCommand):
     help = (
         "Read every item's Bulbapedia page and save the locations / prices "
-        "to data/item_locations_snapshot.json, so a server with no network "
-        "still has them. Run this with internet, then run "
+        "to data/item_locations_snapshot.json, so the site still has them if "
+        "Bulbapedia is slow or down. Run this with internet, then run "
         "`manage.py build_reference_db` to pack it into the seed. Pages are "
         "cached, so reruns are fast."
     )
