@@ -35,7 +35,7 @@ I created the website PokéSearcher because I often have to go through different
 <img width="2559" height="1438" alt="image" src="https://github.com/user-attachments/assets/a0867b23-8653-4844-b7d9-1cb96a66fd1b" />
 
 - **Saved Teams:** Save your teams so you can come back and edit them later. Requires an account to use this feature.
-- 
+  
 <img width="2559" height="1438" alt="image" src="https://github.com/user-attachments/assets/170c1db6-8260-4e27-86d4-a3d1846cc7cf" />
 
 - **Team Builder:** Build a team by picking a game (or "Anything Goes"), search for Pokémon to add, set its ability, item, nature, moves, IVs and EVs. The type coverage chart lets you know what types to look out for that your team is weak to.
