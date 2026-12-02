@@ -76,7 +76,7 @@ I created the website PokéSearcher because I often have to go through different
 
 ### Main page
 
-The navigation bar lets me switch between the different sections, and the search field is where I can start looking up Pokémon information. There is even a light (Premier Ball) and dark (Luxury Ball) mode. Just hit the Premier Ball in the top-right corner to toggle between them.
+The navigation bar lets me switch between the different sections, and the search field is where I can start looking up Pokémon information. There is even a light (Premier Ball) and dark (Luxury Ball) mode. Just hit the Ball image in the top-right corner beside the profile button to toggle between them.
 
 <img width="2559" height="1438" alt="image" src="https://github.com/user-attachments/assets/f906025a-f03a-4833-8524-0fb2a20edcbf" />
 
