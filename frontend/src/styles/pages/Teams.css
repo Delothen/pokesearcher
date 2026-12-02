@@ -21,3 +21,15 @@
   color: var(--accent);
   border: 1px solid var(--accent);
 }
+
+.team-game-tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+  opacity: 0.85;
+}
