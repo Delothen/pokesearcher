@@ -305,47 +305,62 @@ export function CommunityTeamsPage() {
                     {gameLabel(t.game)}
                   </span>
                 </div>
-                <div
-                  className="community-team-rating"
-                  title={user ? 'Rate this team' : 'Sign in to rate this team'}
-                >
-                  <span
-                    className={'community-team-stars' + (user ? '' : ' locked')}
-                    aria-hidden="true"
+                <div className="community-team-side">
+                <div className="team-card-actions community-team-actions">
+                  <Link className="btn btn-sm" to={'/team/builder?open=' + encodeURIComponent(t.code)}>
+                    Open in team builder
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => exportShowdown(t)}
+                    disabled={busyExport === t.code}
                   >
-                    {/* The stars the viewer has chosen (0 = none); before they
-                        have, fall back to the team's average. Anonymous
-                        visitors can't rate, so the stars are disabled. */}
-                    {(() => {
-                      const mine = t.code in myStars ? myStars[t.code] : null;
-                      const lit = mine != null
-                        ? mine
-                        : Math.round(t.rating || 0);
-                      return [1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          className={'community-team-star' +
-                            (n <= lit ? ' on' : '')}
-                          aria-label={
-                            !user
-                              ? 'Sign in to rate'
-                              : mine === n
-                                ? 'Remove your rating'
-                                : 'Rate ' + n + (n === 1 ? '' : 's') + ' out of 5'
-                          }
-                          onClick={() => rate(t, mine === n ? 0 : n)}
-                        >
-                          ★
-                        </button>
-                      ));
-                    })()}
-                  </span>
-                  <span className="community-team-rating-num">
-                    {t.rating != null
-                      ? t.rating.toFixed(1) + ' ' + (t.rating_count || 0) + (t.rating_count === 1 ? ' rating' : ' ratings')
-                      : 'No ratings yet'}
-                  </span>
+                    {busyExport === t.code ? 'Preparing…' : 'Export team to file'}
+                  </button>
+                </div>
+                  <div
+                    className="community-team-rating"
+                    title={user ? 'Rate this team' : 'Sign in to rate this team'}
+                  >
+                    <span
+                      className={'community-team-stars' + (user ? '' : ' locked')}
+                      aria-hidden="true"
+                    >
+                      {/* The stars the viewer has chosen (0 = none); before they
+                          have, fall back to the team's average. Anonymous
+                          visitors can't rate, so the stars are disabled. */}
+                      {(() => {
+                        const mine = t.code in myStars ? myStars[t.code] : null;
+                        const lit = mine != null
+                          ? mine
+                          : Math.round(t.rating || 0);
+                        return [1, 2, 3, 4, 5].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            className={'community-team-star' +
+                              (n <= lit ? ' on' : '')}
+                            aria-label={
+                              !user
+                                ? 'Sign in to rate'
+                                : mine === n
+                                  ? 'Remove your rating'
+                                  : 'Rate ' + n + (n === 1 ? '' : 's') + ' out of 5'
+                            }
+                            onClick={() => rate(t, mine === n ? 0 : n)}
+                          >
+                            ★
+                          </button>
+                        ));
+                      })()}
+                    </span>
+                    <span className="community-team-rating-num">
+                      {t.rating != null
+                        ? t.rating.toFixed(1) + ' ' + (t.rating_count || 0) + (t.rating_count === 1 ? ' rating' : ' ratings')
+                        : 'No ratings yet'}
+                    </span>
+                  </div>
                 </div>
               </div>
               <TeamSlotGrid
@@ -353,19 +368,6 @@ export function CommunityTeamsPage() {
                 types={t.types}
                 filters={monFilters}
               />
-              <div className="team-card-actions community-team-actions">
-                <Link className="btn btn-sm" to={'/team/builder?open=' + encodeURIComponent(t.code)}>
-                  Open in team builder
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => exportShowdown(t)}
-                  disabled={busyExport === t.code}
-                >
-                  {busyExport === t.code ? 'Preparing…' : 'Export team to file'}
-                </button>
-              </div>
             </div>
           ))}
         </div>

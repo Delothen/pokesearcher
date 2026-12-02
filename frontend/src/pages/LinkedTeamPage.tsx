@@ -62,11 +62,11 @@ export function LinkedTeamPage() {
     <section className="search-section shared-team">
       <div className="shared-team-head">
         <h1>{cap(team.name)}</h1>
-      </div>
-      <div className="shared-team-actions">
-        <Link className="btn" to={'/team/builder?link=' + encodeURIComponent(data!)}>
-          Open in team builder
-        </Link>
+        <div className="shared-team-side">
+          <Link className="btn btn-sm" to={'/team/builder?link=' + encodeURIComponent(data!)}>
+            Open in team builder
+          </Link>
+        </div>
       </div>
       <div className="team-builder-layout">
         <div className="team-builder-main">

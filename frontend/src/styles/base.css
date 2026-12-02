@@ -2567,7 +2567,7 @@ body .evo-node[aria-current="true"] {
 .btn-ghost:disabled { opacity: 0.55; cursor: default; }
 
 /* A small button, for rows of card actions. */
-.btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+.btn-sm { padding: 5px 10px; font-size: 0.82rem; }
 
 /* A destructive action (e.g. delete account). */
 .btn-danger {
@@ -2997,16 +2997,16 @@ body .evo-node[aria-current="true"] {
   background: var(--panel);
   border: 2px solid var(--border);
   border-radius: 14px;
-  padding: 16px;
+  padding: 12px 14px;
 }
 
 .team-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .team-card-head h3 { margin: 0; }
@@ -3021,15 +3021,24 @@ body .evo-node[aria-current="true"] {
 /* Shared team page. */
 .shared-team-head {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
   flex-wrap: wrap;
 }
 
 .shared-team-head h1 { margin: 0; }
 
-.shared-team-actions {
-  margin-bottom: 18px;
+/* Open in team builder sits above the star rating, both at the right. */
+.shared-team-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .shared-team-side { align-items: flex-start; }
 }
 
 .community-team-stars .off { color: var(--border); }

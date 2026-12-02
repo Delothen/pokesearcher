@@ -31,7 +31,7 @@
   color: var(--text);
 }
 
-.community-team-card { padding: 16px; }
+.community-team-card { padding: 12px 14px; }
 
 .community-team-head {
   align-items: flex-start;
@@ -40,7 +40,7 @@
 .community-team-title {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -55,6 +55,16 @@
 }
 
 .community-team-meta b { color: var(--text); font-weight: 600; }
+
+/* Open / Export buttons sit above the star rating, both at the right. */
+.community-team-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.community-team-side .community-team-actions { justify-content: flex-end; }
 
 .community-team-rating {
   display: flex;
@@ -114,6 +124,8 @@
     gap: 8px;
   }
   .community-team-rating { flex-wrap: wrap; }
+  .community-team-side { align-items: flex-start; }
+  .community-team-side .community-team-actions { justify-content: flex-start; }
 }
 
 /* Phones: bigger boxes (easier to tap), star scaled to fit, never squashed. */

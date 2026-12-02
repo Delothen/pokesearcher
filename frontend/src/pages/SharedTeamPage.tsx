@@ -101,23 +101,28 @@ export function SharedTeamPage() {
     <section className="search-section shared-team">
       <div className="shared-team-head">
         <h1>{cap(shared.name)}</h1>
-        <div className="shared-team-rate" title="Rate this team">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              className={'star' + (n <= myStars ? ' star-on' : '')}
-              aria-label={'Rate ' + n + (n === 1 ? '' : 's') + ' out of 5'}
-              onClick={() => rate(n)}
-            >
-              ★
-            </button>
-          ))}
-          <span className="shared-team-rate-count">
-            {count
-              ? (rating != null ? rating.toFixed(1) + ' ' : '') + count + (count === 1 ? ' rating' : ' ratings')
-              : 'No ratings yet'}
-          </span>
+        <div className="shared-team-side">
+          <Link className="btn btn-sm" to={'/team/builder?open=' + encodeURIComponent(code!)}>
+            Open in team builder
+          </Link>
+          <div className="shared-team-rate" title="Rate this team">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={'star' + (n <= myStars ? ' star-on' : '')}
+                aria-label={'Rate ' + n + (n === 1 ? '' : 's') + ' out of 5'}
+                onClick={() => rate(n)}
+              >
+                ★
+              </button>
+            ))}
+            <span className="shared-team-rate-count">
+              {count
+                ? (rating != null ? rating.toFixed(1) + ' ' : '') + count + (count === 1 ? ' rating' : ' ratings')
+                : 'No ratings yet'}
+            </span>
+          </div>
         </div>
       </div>
       <p className="shared-team-by">
@@ -153,12 +158,6 @@ export function SharedTeamPage() {
           </div>
         </div>
       )}
-
-      <div className="shared-team-actions">
-        <Link className="btn" to={'/team/builder?open=' + encodeURIComponent(code!)}>
-          Open in team builder
-        </Link>
-      </div>
 
       <div className="team-builder-layout">
         <div className="team-builder-main">
