@@ -7,7 +7,7 @@ Pokédex) but have no text yet, reads each one's "Game locations" row for
 Legends: Z-A through the MediaWiki API, and merges the result into
 backend/pokedex/data/location_notes.json as one extra "legends-za" block.
 
-Run it on a machine with network access (the production VM has none), then
+Run it on a machine with network access, then
 commit the JSON:
 
     python scripts/scrape_za_locations.py --dry-run    # print, write nothing

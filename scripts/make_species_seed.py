@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the committed species + evolution-chain seeds.
 
-The production VM cannot reach PokeAPI, so the app keeps a committed seed of
+So pages load fast and survive a PokeAPI outage, the app keeps a committed seed of
 the species data it needs (forms come from species.varieties; the evolution
 tree from the species' evolution_chain) — the same pattern as
 data/sprite_seed.json for the sprite-repo probes. This script fetches every

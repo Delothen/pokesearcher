@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Populate the committed PokeAPI disk cache (``data/pokeapi_cache``).
 
-The production VM has no network, so the on-disk cache is the only data
-source behind a Pokémon's detail page. The cache is normally filled on demand
-as pages are viewed, but a fresh prod deploy starts empty and can never fill.
+The committed cache is the first data source behind a Pokémon's detail page,
+so pages load fast and keep working if PokeAPI is slow or down. It is normally
+filled on demand as pages are viewed, but a fresh deploy starts empty.
 This script fetches, on the networked dev box, every record the app reads:
 
     * the master species list   (pokemon-species?limit=3000)
