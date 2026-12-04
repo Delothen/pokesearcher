@@ -2,7 +2,7 @@
 
 ## Why Did I Make This Website?
 
-I created the website PokéSearcher because I often have to go through different pages or websites to find Pokémon stats, moves or sprites. Websites like Serebii and Bulbapedia have a lot of useful information, but it can take quite a few clicks to find the specific thing I need. I wanted to put this information in one place using a simple search bar and easy to use buttons. I also wanted to add a way to compare two Pokémon side by side, so I would not have to keep switching between tabs when comparing stats or building a team (the Pokémon Champions grind to Master Ball is real).
+I created the website PokéSearcher because I often have to go through different pages or websites to find Pokémon stats, moves or sprites. Websites like Serebii and Bulbapedia have a lot of useful information, but it can take quite a few clicks to find the specific thing I need. I wanted to put this information in one place using a simple search bar and easy-to-use buttons. I also wanted to add a way to compare two Pokémon side by side, so I would not have to keep switching between tabs when comparing stats or building a team (the Pokémon Champions grind to Master Ball is real). Since I also want to be able to make a team quickly, I added a team builder too to put the info I found on the site into a real team that I can export into Pokémon Showdown to test before using it in Champions. 
 
 ## Features
 
