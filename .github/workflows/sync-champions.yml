@@ -1,6 +1,6 @@
 name: Sync Champions data
 
-# Daily check of Pokemon Showdown's Champions data. If the seed is behind, it
+# Daily check of Pokemon Showdown's Champions data and of PokeAPI's game list. If the seed is behind, it
 # rebuilds the seed, runs the tests, and only if they pass commits straight to
 # main and triggers deploy.yml (pushes made with GITHUB_TOKEN do not start other
 # workflows by themselves, so the deploy is started explicitly).
@@ -31,6 +31,9 @@ jobs:
       - name: Report and write changes
         run: |
           python scripts/sync_champions.py --write | tee sync_summary.txt
+      - name: Add new games from PokeAPI
+        working-directory: backend
+        run: python ../scripts/sync_games.py --write | tee -a ../sync_summary.txt
       - name: Refresh Showdown item games
         run: python scripts/build_showdown_item_games.py
       - name: Rebuild seed
@@ -53,7 +56,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add backend/pokedex/data/reference.sqlite3
-          git commit -m "Sync Champions data from Showdown"
+          git commit -m "Sync Champions data and new games"
           git push origin HEAD:main
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
