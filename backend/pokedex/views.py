@@ -982,6 +982,20 @@ class MoveListAPIView(APIView):
                             status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
+class AutoGamesAPIView(APIView):
+    """Games added automatically (scripts/sync_games.py), newest first, so the
+    front end can add them to its game pickers without a code change."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response([
+            {"key": k, "label": label,
+             "gen": api.GAME_GENERATION.get(k, 9)}
+            for k, label in api.VERSION_GROUPS
+            if k in {g["key"] for g in api._AUTO_GAMES}
+        ])
+
+
 class AbilityListAPIView(APIView):
     permission_classes = [AllowAny]
 

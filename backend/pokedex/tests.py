@@ -1163,3 +1163,23 @@ class StoreTests(TestCase):
         self.assertIsNone(store.cache_get(url))
         store.cache_put(url, {"id": 1})
         self.assertEqual(store.cache_get(url), {"id": 1})
+
+
+class AutoDataTests(TestCase):
+    def test_form_additions_merge_auto_doc(self):
+        from unittest import mock
+        from pokedex import api
+        doc = {"tatsugiri-curly-mega": [["special-order", False, "Raises Sp. Atk."]]}
+        with mock.patch.object(api, "_load_extra", return_value=doc):
+            rows = api._form_additions("tatsugiri-curly-mega")
+            self.assertEqual(rows[0][0], "special-order")
+            ab = api._abilities_for({"name": "tatsugiri-curly-mega", "abilities": [
+                {"ability": {"name": "special-order"}, "is_hidden": False}]})
+        self.assertEqual([a["name"] for a in ab], ["special-order"])  # no duplicate
+
+    def test_roman_and_games_endpoint(self):
+        from pokedex import api
+        self.assertEqual([api._roman(n) for n in (4, 9, 10, 11)], ["iv", "ix", "x", "xi"])
+        r = self.client.get("/api/games/")
+        self.assertEqual(r.status_code, 200)
+        self.assertIsInstance(r.json(), list)

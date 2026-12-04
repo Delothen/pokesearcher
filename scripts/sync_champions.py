@@ -19,8 +19,11 @@ import champions_hold
 HOLD_SP, HOLD_IT = champions_hold.ids("species"), champions_hold.ids("items")
 
 
-def fetch(name):
-    with urllib.request.urlopen(BASE + name + ".ts", timeout=60) as r:
+MAIN = BASE.replace("mods/champions/", "")
+
+
+def fetch(name, base=BASE):
+    with urllib.request.urlopen(base + name + ".ts", timeout=60) as r:
         return r.read().decode()
 
 
@@ -42,18 +45,28 @@ def main(write):
 
     games = seed("pokemon_games_seed.json")
     by_norm = {norm(s): s for s in games}
+    # Showdown shortens gendered forms (meowsticmmega); the seed spells them
+    # out (meowstic-male-mega). Index every seed slug under both spellings.
+    short = {"male": "m", "female": "f"}
+    for s in games:
+        by_norm.setdefault(norm("-".join(short.get(x, x) for x in s.split("-"))), s)
     have = {s for s, g in games.items() if GAME in g}
-    want, unknown = set(), []
+    want, unknown, variants = set(), [], []
     for sid in legal_species:
         slug = by_norm.get(sid)
-        if slug:
+        if slug in games:
             want.add(slug)
             continue
         # Showdown uses one id for a species with several seed forms
         # (indeedee, squawkabilly, toxtricity...): take every plain form.
         forms = [s for n, s in by_norm.items() if n.startswith(sid)
                  and not any(x in s for x in ("mega", "gmax", "totem"))]
-        (want.update(forms) if forms else unknown.append(sid))
+        if forms:
+            want.update(forms)
+        elif any(sid.startswith(n) for n in by_norm if len(n) > 3):
+            variants.append(sid)    # a battle-only form of a species we have (greninjabond)
+        else:
+            unknown.append(sid)
 
     want = {s for s in want if norm(s) not in HOLD_SP}
     added = sorted(want - have)
@@ -63,6 +76,7 @@ def main(write):
     print(f"Species: showdown legal {len(legal_species)}, seed has champions on {len(have)}")
     print(f"  to add ({len(added)}): {added}")
     print(f"  possibly gone (NOT applied without --prune; form-name mismatches are likely): {sorted(have - want)}")
+    print(f"  battle-only forms of known species, skipped ({len(variants)}): {sorted(variants)}")
     print(f"  unknown to seed ({len(unknown)}): {sorted(unknown)}")
 
     iv = seed("item_games_verified.json")
@@ -73,6 +87,28 @@ def main(write):
 
     abil_n = {norm(a) for a in seed("ability_list.json")}
     print(f"New abilities not in ability_list: {sorted(legal_abil - abil_n)}")
+    # Abilities PokeAPI does not have yet: Showdown's own species data names the
+    # abilities of every form, so any ability on a Champions-legal species that
+    # is missing from ability_list becomes an addition on those forms.
+    pdx = entries(fetch("pokedex", MAIN))
+    atext = {k: b for k, b in re.findall(r"\n\t(\w+): \{(.*?)\n\t\},", fetch("text/abilities", MAIN), re.S)}
+    auto = {}
+    for sid, b in pdx.items():
+        slug = by_norm.get(sid)
+        m = re.search(r"abilities: \{(.*?)\}", b)
+        if slug not in want or not m:
+            continue
+        for key, name in re.findall(r"(\w+): \"([^\"]+)\"", m.group(1)):
+            if key == "S" or norm(name) in abil_n:
+                continue
+            desc = re.search(r'shortDesc: "(.*?)",?$', atext.get(norm(name), ""), re.M)
+            auto.setdefault(slug, []).append([
+                re.sub(r"[^a-z0-9-]", "", name.lower().replace(" ", "-")),
+                key == "H", desc.group(1) if desc else ""])
+    print(f"Form abilities PokeAPI lacks (added automatically): {auto}")
+    if write and auto != (seed("form_ability_additions_auto.json") or {}):
+        (DATA / "form_ability_additions_auto.json").write_text(json.dumps(auto, separators=(",", ":"), sort_keys=True))
+        print("wrote form_ability_additions_auto.json")
     move_n = {norm(m if isinstance(m, str) else m.get('name', '')) for m in seed("move_list.json")}
     print(f"New moves not in move_list: {sorted(legal_moves - move_n)}")
 

@@ -258,6 +258,14 @@ CHAMPIONS_SPRITE_URLS = (_SPRITE_REPO + "{}.webp", _SPRITE_REPO + "{}.png")
 CHAMPIONS_SHINY_SPRITE_URLS = (
     _SPRITE_REPO + "shiny/{}.webp", _SPRITE_REPO + "shiny/{}.png")
 
+def _roman(n):
+    out = ""
+    for v, s in ((10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")):
+        while n >= v:
+            out, n = out + s, n - v
+    return out
+
+
 GEN_KEYS = [
     "generation-i", "generation-ii", "generation-iii",
     "generation-iv", "generation-v", "generation-vi",
@@ -312,6 +320,22 @@ MOVE_GAMES = [
     ("yellow", "Yellow"),
     ("red-blue", "Red / Blue"),
 ]
+# Games found by scripts/sync_games.py (new PokeAPI version groups), newest
+# first: [{"key","label","gen","versions"}]. Read from the seed only, so it
+# is safe at import. They are put in front of every game table here.
+_AUTO_GAMES = store.seed_get("games_auto.json") or []
+_AUTO_GAMES = [g for g in _AUTO_GAMES
+               if g.get("key") and g["key"] not in dict(MOVE_GAMES)]
+VERSION_GROUPS[:0] = [(g["key"], g["label"]) for g in _AUTO_GAMES]
+MOVE_GAMES[:0] = [(g["key"], g["label"]) for g in _AUTO_GAMES]
+for _g in _AUTO_GAMES:
+    _gk = "generation-" + _roman(_g.get("gen") or 0) if _g.get("gen") else ""
+    if _gk:
+        if _gk not in GEN_KEYS:
+            GEN_KEYS.append(_gk)
+        GEN_SET_MAP.setdefault(_gk, []).append(_g["key"])
+    _n = _g.get("gen") or 9
+    ITEM_SPRITE_FOLDERS[_g["key"]] = ["gen%d" % _n, "gen%d" % max(_n - 1, 1)]
 _GAME_LABELS = dict(MOVE_GAMES)
 # oldest -> newest, so past_values can be applied in release order
 _GAME_ORDER = [k for k, _ in reversed(MOVE_GAMES)]
@@ -392,7 +416,7 @@ def _sprites_by_gen(sprites, field="front_default", merge_aliases=False):
 # Games newest first — the order "All games" checks a per-game sprite map in.
 # Champions and Legends Z-A sit in generation ix; SV / the gen-iii-remakes
 # follow. This mirrors the front end's GAME_ORDER.
-_NEWEST_FIRST = [
+_NEWEST_FIRST = [g["key"] for g in _AUTO_GAMES] + [
     "champions", "legends-za", "scarlet-violet",
     "legends-arceus", "brilliant-diamond-shining-pearl", "sword-shield",
     "lets-go-pikachu-lets-go-eevee", "ultra-sun-ultra-moon", "sun-moon",
@@ -2529,6 +2553,17 @@ _FORM_ABILITY_ADDITIONS = {
 }
 
 
+def _form_additions(name):
+    """Static additions plus the ones scripts/sync_champions.py derives from
+    Showdown for abilities PokeAPI does not have yet
+    (form_ability_additions_auto.json: form -> [[ability, hidden, effect]])."""
+    rows = list(_FORM_ABILITY_ADDITIONS.get(name or "") or [])
+    for ab, hidden, effect in (_load_extra(
+            "form_ability_additions_auto.json").get(name or "") or []):
+        rows.append((ab, bool(hidden), effect, None))
+    return rows
+
+
 # Short stat names shown in the Stats lists.
 _STAT_SHORT = {
     "hp": "HP", "attack": "Attack", "defense": "Defense",
@@ -3217,9 +3252,10 @@ def _abilities_for(data):
     # Aura Break.
     if (data.get("name") or "").endswith("-power-construct"):
         slots = [("power-construct", False)]
-    additions = _FORM_ABILITY_ADDITIONS.get(data.get("name") or "")
+    additions = _form_additions(data.get("name"))
     if additions:
-        slots = list(slots) + list(additions)
+        have = {s[0] for s in slots}
+        slots = list(slots) + [a for a in additions if a[0] not in have]
     out = []
     for s in slots:
         n, hidden = s[0], s[1]
@@ -3242,7 +3278,7 @@ def _form_ability_addition_rows(name):
         {"name": a[0], "is_hidden": a[1],
          "effect": a[2] if a[2] is not None else _ability_with_effect(a[0]),
          "tera": bool(a[3])}
-        for a in (_FORM_ABILITY_ADDITIONS.get(name or "") or [])
+        for a in _form_additions(name)
     ]
 
 
@@ -5877,6 +5913,10 @@ GAME_GENERATION = {
     "legends-arceus": 8,
     "scarlet-violet": 9, "legends-za": 9, "champions": 9,
 }
+
+for _g in _AUTO_GAMES:
+    GAME_VERSIONS[_g["key"]] = list(_g.get("versions") or [_g["key"]])
+    GAME_GENERATION[_g["key"]] = _g.get("gen") or 9
 
 # The regional Pokedexes (PokeAPI names) each game uses.
 GAME_DEXES = {

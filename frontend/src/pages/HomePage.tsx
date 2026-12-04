@@ -9,7 +9,7 @@ import {
   type Stat,
 } from '../api/client';
 import {
-  cap, GAME_ORDER, pageMemory, shinySprite, spriteChain,
+  cap, GAME_ORDER, GAME_GEN, pageMemory, shinySprite, spriteChain,
   genderForm,
 } from '../lib/shared';
 import { transferNote, WIDEST_GAME_LABEL } from '../lib/games';
@@ -399,20 +399,7 @@ export function PokemonDetail({
     }
     return found;
   };
-  const genNumber = (key: string) => {
-    const map: Record<string, number> = {
-      'champions': 9, 'legends-za': 9, 'scarlet-violet': 9,
-      'legends-arceus': 8, 'brilliant-diamond-shining-pearl': 8, 'sword-shield': 8,
-      'lets-go-pikachu-lets-go-eevee': 7, 'ultra-sun-ultra-moon': 7, 'sun-moon': 7,
-      'omega-ruby-alpha-sapphire': 6, 'x-y': 6,
-      'black-2-white-2': 5, 'black-white': 5,
-      'heartgold-soulsilver': 4, 'platinum': 4, 'diamond-pearl': 4,
-      'emerald': 3, 'firered-leafgreen': 3, 'ruby-sapphire': 3,
-      'crystal': 2, 'gold-silver': 2,
-      'yellow': 1, 'red-blue': 1,
-    };
-    return map[key] || 0;
-  };
+  const genNumber = (key: string) => GAME_GEN[key] || 0;
 
   const tPast = pastEntry<{ gen: number; types: string[] }>(data.typesHistory);
   const types = tPast ? tPast.types : data.types;

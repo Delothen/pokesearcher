@@ -98,6 +98,9 @@ function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
 }
 
 export const api = {
+  // Games added automatically on the server (scripts/sync_games.py).
+  autoGames: () =>
+    request<{ key: string; label: string; gen: number }[]>('/games/'),
   // Account
   // Ask the server to set the csrftoken cookie. SessionAuthentication enforces
   // CSRF on the state-changing calls below, but this is a pure JSON API so

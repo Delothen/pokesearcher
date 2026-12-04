@@ -25,3 +25,11 @@ export const DICT = {
   game: mk(GAME_KEYS),
   gender: mk(['male', 'female']),
 };
+
+// A game added at runtime (lib/autoGames.ts). Appended at the end so the
+// indexes in links to saved teams never change.
+export function addGameKey(key: string) {
+  if (DICT.game.ix.has(key)) return;
+  DICT.game.ix.set(key, DICT.game.list.length);
+  DICT.game.list.push(key);
+}

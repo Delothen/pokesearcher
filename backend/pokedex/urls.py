@@ -22,6 +22,7 @@ urlpatterns = [
     # Entity lists (for search suggestions)
     path("pokemon-list/", views.PokemonListAPIView.as_view(), name="pokemon_list"),
     path("move-list/", views.MoveListAPIView.as_view(), name="move_list"),
+    path("games/", views.AutoGamesAPIView.as_view(), name="auto_games"),
     path("ability-list/", views.AbilityListAPIView.as_view(), name="ability_list"),
     path("nature-list/", views.NatureListAPIView.as_view(), name="nature_list"),
     path("item-list/", views.ItemListAPIView.as_view(), name="item_list"),

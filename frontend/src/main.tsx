@@ -5,9 +5,10 @@ import { RouterProvider } from 'react-router/dom';
 import { router } from './router';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
+import { loadAutoGames } from './lib/autoGames';
 import './styles/base.css';
 
-createRoot(document.getElementById('root')!).render(
+loadAutoGames().finally(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <AuthProvider>
@@ -15,4 +16,4 @@ createRoot(document.getElementById('root')!).render(
       </AuthProvider>
     </ThemeProvider>
   </StrictMode>,
-);
+));
