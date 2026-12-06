@@ -84,6 +84,32 @@ def main(write):
     cur_n = {norm(x) for x in cur_items}
     new_items = sorted(legal_items - cur_n - HOLD_IT)
     print(f"Items: showdown legal {len(legal_items)}, verified list {len(cur_items)}; new: {new_items}")
+    # Items that are in no PokeAPI list yet get their own record (name + effect),
+    # so the Items tab lists them now; PokeAPI's record takes over once it exists.
+    have_items = {norm(x) for x in seed("item_list.json") or []}
+    try:
+        with urllib.request.urlopen("https://pokeapi.co/api/v2/item?limit=4000", timeout=60) as r:
+            have_items |= {norm(i["name"]) for i in json.load(r)["results"]}
+    except Exception as e:
+        print(f"  (PokeAPI item list unavailable, using the seed only: {e})")
+    for alias, plain in {"leek": "stick"}.items():   # same item, PokeAPI uses another name
+        if plain in have_items:
+            have_items.add(alias)
+    main_items, item_text = entries(fetch("items", MAIN)), entries(fetch("text/items", MAIN))
+    sd_items = {}
+    for iid in sorted(set(new_items) | legal_items):
+        if iid in have_items or iid in HOLD_IT or iid not in main_items:
+            continue
+        nm = re.search(r'name: "([^"]+)"', main_items[iid])
+        if not nm:
+            continue
+        desc = re.search(r'shortDesc: "(.*?)",?$', item_text.get(iid, ""), re.M)
+        sd_items[re.sub(r"[^a-z0-9-]", "", nm.group(1).lower().replace(" ", "-"))] = {
+            "name": nm.group(1), "effect": desc.group(1) if desc else ""}
+    print(f"Items PokeAPI lacks (listed on the site now): {sorted(sd_items)}")
+    if write and sd_items != (seed("showdown_items_auto.json") or {}):
+        (DATA / "showdown_items_auto.json").write_text(json.dumps(sd_items, separators=(",", ":"), sort_keys=True))
+        print("wrote showdown_items_auto.json")
 
     abil_n = {norm(a) for a in seed("ability_list.json")}
     # The seed list is only as new as the last build: also compare against
@@ -113,12 +139,79 @@ def main(write):
             auto.setdefault(slug, []).append([
                 re.sub(r"[^a-z0-9-]", "", name.lower().replace(" ", "-")),
                 key == "H", desc.group(1) if desc else ""])
+    # Every ability Showdown lists as legal in Champions, or that sits on a
+    # Champions species, which PokeAPI has no record of yet: the Abilities tab
+    # lists it straight away (slug -> effect), without waiting for PokeAPI.
+    mainab = {k: re.search(r'name: "([^"]+)"', b) for k, b in entries(fetch("abilities", MAIN)).items()}
+    wanted = set(legal_abil)
+    for sid, b in pdx.items():
+        m = re.search(r"abilities: \{(.*?)\}", b)
+        if by_norm.get(sid) in want and m:
+            wanted.update(norm(n) for _, n in re.findall(r"(\w+): \"([^\"]+)\"", m.group(1)))
+    sd_abil = {}
+    for aid in sorted(wanted - abil_n):
+        nm = mainab.get(aid)
+        if not nm:
+            continue
+        slug = re.sub(r"[^a-z0-9-]", "", nm.group(1).lower().replace(" ", "-"))
+        desc = re.search(r'shortDesc: "(.*?)",?$', atext.get(aid, ""), re.M)
+        sd_abil[slug] = desc.group(1) if desc else ""
+    print(f"Abilities PokeAPI lacks (listed on the site now): {sd_abil}")
+    if write and sd_abil != (seed("showdown_abilities_auto.json") or {}):
+        (DATA / "showdown_abilities_auto.json").write_text(json.dumps(sd_abil, separators=(",", ":"), sort_keys=True))
+        print("wrote showdown_abilities_auto.json")
     print(f"Form abilities PokeAPI lacks (added automatically): {auto}")
     if write and auto != (seed("form_ability_additions_auto.json") or {}):
         (DATA / "form_ability_additions_auto.json").write_text(json.dumps(auto, separators=(",", ":"), sort_keys=True))
         print("wrote form_ability_additions_auto.json")
     move_n = {norm(m if isinstance(m, str) else m.get('name', '')) for m in seed("move_list.json")}
     print(f"New moves not in move_list: {sorted(legal_moves - move_n)}")
+    # Moves PokeAPI lacks: a full record from Showdown's data (the Champions mod
+    # values win over the main ones), so the Moves tab lists them now.
+    try:
+        with urllib.request.urlopen("https://pokeapi.co/api/v2/move?limit=3000", timeout=60) as r:
+            move_n |= {norm(m["name"]) for m in json.load(r)["results"]}
+    except Exception as e:
+        print(f"  (PokeAPI move list unavailable, using the seed only: {e})")
+    ls_entries = {k: b for k, b in re.findall(
+        r"\n\t(\w+): \{\n\t\tlearnset: \{(.*?)\n\t\t\},?\n", fetch("learnsets"), re.S)}
+    mod_moves, main_moves = entries(fetch("moves")), entries(fetch("moves", MAIN))
+    move_text = entries(fetch("text/moves", MAIN))
+
+    def mfield(mid, fld):
+        for b in (mod_moves.get(mid, ""), main_moves.get(mid, "")):
+            m = re.search(r"\n\t\t%s: (\"?[\w ]+\"?)," % fld, b)
+            if m:
+                return m.group(1).strip('"')
+        return None
+    sd_moves = {}
+    for mid in sorted(legal_moves - move_n):
+        nm = re.search(r'name: "([^"]+)"', main_moves.get(mid, ""))
+        if not nm:
+            continue
+        slug = re.sub(r"[^a-z0-9-]", "", nm.group(1).lower().replace(" ", "-"))
+        acc, power = mfield(mid, "accuracy"), mfield(mid, "basePower")
+        desc = re.search(r'shortDesc: "(.*?)",?$', move_text.get(mid, ""), re.M)
+        learners = []
+        for sl in sorted(want | set(added)):
+            parts, body = sl.split("-"), None
+            for i in range(len(parts), 0, -1):
+                body = ls_entries.get(norm("-".join(parts[:i])))
+                if body is not None:
+                    break
+            if body and re.search(r"\n\t\t\t%s: \[" % mid, body):
+                learners.append(sl)
+        sd_moves[slug] = {
+            "id": None, "name": slug, "type": (mfield(mid, "type") or "").lower(),
+            "damage_class": (mfield(mid, "category") or "status").lower(),
+            "power": int(power) if power and power.isdigit() and int(power) else None,
+            "accuracy": int(acc) if acc and acc.isdigit() else None,
+            "pp": int(mfield(mid, "pp") or 0) or None, "priority": int(mfield(mid, "priority") or 0),
+            "effect": desc.group(1) if desc else "", "games": [GAME], "learned_by": learners}
+    print(f"Moves PokeAPI lacks (listed on the site now): {sorted(sd_moves)}")
+    if write and sd_moves != (seed("showdown_moves_auto.json") or {}):
+        (DATA / "showdown_moves_auto.json").write_text(json.dumps(sd_moves, separators=(",", ":"), sort_keys=True))
+        print("wrote showdown_moves_auto.json")
 
     # Champions move rebalances (power/accuracy/pp/type) -> move_game_overrides_auto.json
     meta, slugs = seed("move_meta.json"), {norm(m): m for m in seed("move_list.json")}
@@ -144,17 +237,16 @@ def main(write):
     if write:
         (DATA / "move_game_overrides_auto.json").write_text(json.dumps(ov, separators=(",", ":"), sort_keys=True))
 
-    # Champions learnsets from Showdown -> extra_learnsets.json. PokeAPI has no
-    # Champions moves for newly added Pokemon, and the site only uses these
-    # rows where PokeAPI has none, so existing data is never contradicted.
-    ls_entries = {k: b for k, b in re.findall(
-        r"\n\t(\w+): \{\n\t\tlearnset: \{(.*?)\n\t\t\},?\n", fetch("learnsets"), re.S)}
+    # Champions learnsets from Showdown -> extra_learnsets.json, rebuilt on
+    # every run (all rows here come from Showdown), so a move Showdown adds or
+    # removes follows. The site only uses these rows for a game where PokeAPI
+    # has no moves for the Pokemon, so PokeAPI's own data is never contradicted.
+    # Moves Showdown has and PokeAPI lacks (sd_moves) are included.
     mslug = {norm(m): m for m in seed("move_list.json")}
+    mslug.update({norm(m): m for m in sd_moves})
     extra = seed("extra_learnsets.json") or {}
     new_rows, nomatch = {}, []
     for slug in sorted(want | set(added)):
-        if any(r[1] == GAME for r in extra.get(slug) or []):
-            continue
         parts, body = slug.split("-"), None
         for i in range(len(parts), 0, -1):   # longest matching name prefix
             body = ls_entries.get(norm("-".join(parts[:i])))
@@ -164,9 +256,10 @@ def main(write):
             nomatch.append(slug)
             continue
         moves = sorted({mslug[m] for m in re.findall(r"\n\t\t\t(\w+): \[", body) if m in mslug})
-        if moves:
-            new_rows[slug] = [[m, GAME, 0, "machine"] for m in moves]
-    print(f"Champions learnsets to add for {len(new_rows)} Pokemon; no Showdown learnset: {nomatch}")
+        rows = [[m, GAME, 0, "machine"] for m in moves]
+        if moves and rows != [r for r in extra.get(slug) or [] if r[1] == GAME]:
+            new_rows[slug] = rows
+    print(f"Champions learnsets to add or update for {len(new_rows)} Pokemon; no Showdown learnset: {nomatch}")
     if write and new_rows:
         for slug, rows in new_rows.items():
             extra[slug] = [r for r in extra.get(slug) or [] if r[1] != GAME] + rows
