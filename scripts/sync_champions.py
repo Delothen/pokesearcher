@@ -174,7 +174,19 @@ def main(write):
     except Exception as e:
         print(f"  (PokeAPI move list unavailable, using the seed only: {e})")
     ls_entries = {k: b for k, b in re.findall(
-        r"\n\t(\w+): \{\n\t\tlearnset: \{(.*?)\n\t\t\},?\n", fetch("learnsets"), re.S)}
+        r"\n\t(\w+): \{\n(?:\t\tinherit: true,\n)?\t\tlearnset: \{(.*?)\n\t\t\},?\n", fetch("learnsets"), re.S)}
+    # Showdown has no learnset entry for Floette-Mega (floettemega): it uses Floette-Eternal's.
+    ls_alias = {"floette-mega": "floetteeternal"}
+
+    def ls_body(slug):
+        if slug in ls_alias:
+            return ls_entries.get(ls_alias[slug])
+        parts = slug.split("-")
+        for i in range(len(parts), 0, -1):   # longest matching name prefix
+            body = ls_entries.get(norm("-".join(parts[:i])))
+            if body is not None:
+                return body
+        return None
     mod_moves, main_moves = entries(fetch("moves")), entries(fetch("moves", MAIN))
     move_text = entries(fetch("text/moves", MAIN))
 
@@ -194,11 +206,7 @@ def main(write):
         desc = re.search(r'shortDesc: "(.*?)",?$', move_text.get(mid, ""), re.M)
         learners = []
         for sl in sorted(want | set(added)):
-            parts, body = sl.split("-"), None
-            for i in range(len(parts), 0, -1):
-                body = ls_entries.get(norm("-".join(parts[:i])))
-                if body is not None:
-                    break
+            body = ls_body(sl)
             if body and re.search(r"\n\t\t\t%s: \[" % mid, body):
                 learners.append(sl)
         sd_moves[slug] = {
@@ -250,11 +258,7 @@ def main(write):
     extra = seed("extra_learnsets.json") or {}
     new_rows, nomatch = {}, []
     for slug in sorted(want | set(added)):
-        parts, body = slug.split("-"), None
-        for i in range(len(parts), 0, -1):   # longest matching name prefix
-            body = ls_entries.get(norm("-".join(parts[:i])))
-            if body is not None:
-                break
+        body = ls_body(slug)
         if body is None:
             nomatch.append(slug)
             continue
