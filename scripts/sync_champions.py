@@ -86,6 +86,14 @@ def main(write):
     print(f"Items: showdown legal {len(legal_items)}, verified list {len(cur_items)}; new: {new_items}")
 
     abil_n = {norm(a) for a in seed("ability_list.json")}
+    # The seed list is only as new as the last build: also compare against
+    # PokeAPI's live list, so an ability PokeAPI has added since is not
+    # kept as a Showdown-only addition.
+    try:
+        with urllib.request.urlopen("https://pokeapi.co/api/v2/ability?limit=3000", timeout=60) as r:
+            abil_n |= {norm(a["name"]) for a in json.load(r)["results"]}
+    except Exception as e:
+        print(f"  (PokeAPI ability list unavailable, using the seed only: {e})")
     print(f"New abilities not in ability_list: {sorted(legal_abil - abil_n)}")
     # Abilities PokeAPI does not have yet: Showdown's own species data names the
     # abilities of every form, so any ability on a Champions-legal species that
