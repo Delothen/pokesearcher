@@ -229,6 +229,9 @@ def main(write):
             v = None if v == "true" else v.lower() if fld == "type" else int(v)
             if v != cur.get(key):
                 ch[key] = v
+        sec = re.search(r"secondary: \{\s*chance: (\d+)", b)
+        if sec and int(sec.group(1)) != cur.get("effect_chance"):
+            ch["effect_chance"] = int(sec.group(1))
         if ch:
             ov[slug] = {GAME: ch}
     print(f"Move overrides vs PokeAPI values: {len(ov)}")
