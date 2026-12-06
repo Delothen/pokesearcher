@@ -372,9 +372,11 @@ def _cached_name_list(filename, url):
 
 
 def get_ability_list():
-    return _cached_name_list(
+    names = _cached_name_list(
         "ability_list.json", "https://pokeapi.co/api/v2/ability"
     )
+    # Abilities PokeAPI does not have yet (from the nightly Showdown sync)
+    return sorted(set(names) | api.extra_ability_names())
 
 
 def get_nature_list():
