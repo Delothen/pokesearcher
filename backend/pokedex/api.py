@@ -939,7 +939,7 @@ def _ability_additions(slug):
 def extra_ability_names():
     """Ability slugs that only exist in the form additions (PokeAPI lacks
     them), so the Abilities tab can list them."""
-    names = set()
+    names = set(_load_extra("showdown_abilities_auto.json"))
     for form in set(_load_extra("form_ability_additions_auto.json")) | set(_FORM_ABILITY_ADDITIONS):
         names.update(a[0] for a in _form_additions(form))
     return names
@@ -951,7 +951,8 @@ def _fetch_ability(name):
     detail = _fetch_ability_pokeapi(name)
     slug = _ability_slug(name)
     extra = _ability_additions(slug)
-    if not extra:
+    sd_effect = _load_extra("showdown_abilities_auto.json").get(slug)
+    if not extra and sd_effect is None:
         return detail
     if detail is None:
         detail = {"id": None, "name": slug, "effect": "", "pokemon": [],
@@ -960,7 +961,7 @@ def _fetch_ability(name):
         detail = dict(detail)
         detail["pokemon"] = [dict(m) for m in detail.get("pokemon") or []]
     if not detail.get("effect"):
-        detail["effect"] = next((e for _, _, e, _ in extra if e), "")
+        detail["effect"] = sd_effect or next((e for _, _, e, _ in extra if e), "")
     have = {m["name"]: m for m in detail["pokemon"]}
     ids = {p["name"]: p["id"] for p in store.get("pokemon_list.json") or []}
     new = []
