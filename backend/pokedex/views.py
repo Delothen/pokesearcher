@@ -298,7 +298,7 @@ def get_pokemon_list():
 
 def _with_extra_moves(names):
     """Add the moves PokeAPI does not have yet (supplements.EXTRA_MOVES)."""
-    return sorted(set(names) | set(supplements.EXTRA_MOVES))
+    return sorted(set(names) | set(api.extra_moves()))
 
 
 def get_move_list():
@@ -431,7 +431,8 @@ def get_item_list():
     if cats:
         names = [n for n in names
                  if api.is_battle_item(n, *cats.get(n, ("", ())))]
-    return sorted(set(names) | set(api.BATTLE_ITEM_EXTRAS))
+    # items only Showdown has so far (the nightly sync)
+    return sorted(set(names) | set(api.BATTLE_ITEM_EXTRAS) | set(api.showdown_items()))
 
 
 def get_held_item_list():
@@ -724,7 +725,25 @@ def _tag_abilities(data):
     return data
 
 
+def _with_showdown_entries(kind, data):
+    """Filter rows for what only Showdown has so far (moves, abilities, items
+    the nightly sync adds), so the filter bars know them too."""
+    data = dict(data or {})
+    if kind == "move":
+        for name, m in api.extra_moves().items():
+            data.setdefault(name, {"t": m.get("type"), "c": m.get("damage_class"), "g": 9})
+    elif kind == "ability":
+        for name in api.extra_ability_names():
+            data.setdefault(name, {"g": 9})
+    elif kind == "item":
+        for name in api.showdown_items():
+            data.setdefault(name, {"c": "other", "u": ["held"]})
+    return data
+
+
 def _trim(kind, data):
+    if kind in ("move", "ability", "item"):
+        data = _with_showdown_entries(kind, data)
     if kind == "item" and data:
         return _game_items(_tag_items(_only_listed_items(data)))
     if kind == "ability" and data:

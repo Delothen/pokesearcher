@@ -945,6 +945,34 @@ def extra_ability_names():
     return names
 
 
+def extra_moves():
+    """Moves PokeAPI lacks: the ones the nightly sync takes from Showdown
+    (showdown_moves_auto.json) plus the hand-kept supplements, which win."""
+    return {**_load_extra("showdown_moves_auto.json"), **supplements.EXTRA_MOVES}
+
+
+def showdown_items():
+    """Items PokeAPI lacks (showdown_items_auto.json: slug -> {name, effect})."""
+    return _load_extra("showdown_items_auto.json")
+
+
+def _showdown_item(slug):
+    """An item PokeAPI has no record of, built from Showdown's data."""
+    info = showdown_items().get(slug)
+    if info is None:
+        return None
+    effect = info.get("effect") or ""
+    return {
+        "id": 0, "name": slug,
+        "english_name": info.get("name") or slug.replace("-", " ").title(),
+        "tags": [], "target_info": None, "category": "held item",
+        "cost": None, "fling_power": None, "sprite": "", "effect": effect,
+        "attributes": [], "z_moves": [], "battle": True,
+        "games": [{"key": "champions", "label": "Pokémon Champions",
+                   "text": effect, "sprites": [], "effect": ""}],
+    }
+
+
 def _fetch_ability(name):
     """PokeAPI's ability record, plus the forms (and, for an ability PokeAPI
     does not have yet, the whole record) from the form additions."""
@@ -1711,7 +1739,7 @@ def fetch_item(name):
         if data is not None:
             break
     if data is None:
-        return None
+        return _showdown_item(slug)
     effect = ""
     for entry in data.get("effect_entries", []):
         if entry.get("language", {}).get("name") == "en":
@@ -4356,7 +4384,9 @@ def _moves_for_record(data, species):
             move, game, level, method = r
         except (TypeError, ValueError):
             continue
-        if game in have_games:
+        # Champions: Showdown's rows are added on top of PokeAPI's (a move
+        # Showdown has added since), never replacing them.
+        if game in have_games and game != "champions":
             continue
         scraped.append({
             "name": move, "version_group": game,
@@ -5228,7 +5258,7 @@ def _load_move_meta():
 def _fetch_one_move_meta(name):
     data = _get_json(POKEAPI_MOVE.format(quote(name)))
     if not isinstance(data, dict):
-        extra = supplements.EXTRA_MOVES.get(name)
+        extra = extra_moves().get(name)
         if not extra:
             return None
         return {
@@ -5475,7 +5505,7 @@ def _special_move_learners(name, type_name):
 
 def _supplement_move(name):
     """A move PokeAPI does not have, built from supplements.EXTRA_MOVES."""
-    extra = supplements.EXTRA_MOVES.get(name)
+    extra = extra_moves().get(name)
     if not extra:
         return None
     labels = dict(MOVE_GAMES)
@@ -9513,7 +9543,7 @@ def build_move_filters():
                 out[move]["g"] = g["n"]
     # moves PokeAPI does not have yet (supplements.EXTRA_MOVES)
     newest = max(g["n"] for g in gens)
-    for name, extra in supplements.EXTRA_MOVES.items():
+    for name, extra in extra_moves().items():
         out[name] = {
             "t": extra.get("type"), "c": extra.get("damage_class"),
             "g": newest,
