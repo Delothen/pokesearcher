@@ -246,8 +246,11 @@ ZA_SPRITE_KEY = "legends-za"
 SHARED_SPRITES = {
     "black-2-white-2": "black-white",
     "sun-moon": "ultra-sun-ultra-moon",
-    "colosseum": "ruby-sapphire",   # add
-    "xd": "ruby-sapphire",          # add
+    # No Pokemon sprites exist for these on PokeAPI, so reuse the nearest game.
+    "colosseum": "ruby-sapphire",
+    "xd": "ruby-sapphire",
+    "red-green-japan": "red-blue",
+    "blue-japan": "red-blue",
 }
 _SPRITE_REPO = (
     "https://raw.githubusercontent.com/PokeAPI/sprites/master/"
@@ -328,6 +331,10 @@ MOVE_GAMES = [
 _AUTO_GAMES = store.seed_get("games_auto.json") or []
 _AUTO_GAMES = [g for g in _AUTO_GAMES
                if g.get("key") and g["key"] not in dict(MOVE_GAMES)]
+# The Japanese releases (PokeAPI keys end in "-japan") say so in their name.
+for _g in _AUTO_GAMES:
+    if _g["key"].endswith("-japan") and "Japan" not in _g.get("label", ""):
+        _g["label"] = _g.get("label", _g["key"]) + " (Japan)"
 # Each auto game goes in release order: before the first game of its generation
 # or older, so a brand-new game is first and an old one (Colosseum, XD) sits
 # with its own generation instead of at the top.
