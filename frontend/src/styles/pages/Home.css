@@ -160,7 +160,7 @@
   gap: 3px;
 }
 
-.form-btn-inner .form-label { white-space: nowrap; }
+.form-btn-inner .form-label { white-space: normal; overflow-wrap: anywhere; text-align: center; }
 
 /* ---- Pokémon page header: sprite and types on the left, forms and the
    evolution line to the right of the sprite ------------------------------- */
