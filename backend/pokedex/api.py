@@ -326,8 +326,27 @@ MOVE_GAMES = [
 _AUTO_GAMES = store.seed_get("games_auto.json") or []
 _AUTO_GAMES = [g for g in _AUTO_GAMES
                if g.get("key") and g["key"] not in dict(MOVE_GAMES)]
-VERSION_GROUPS[:0] = [(g["key"], g["label"]) for g in _AUTO_GAMES]
-MOVE_GAMES[:0] = [(g["key"], g["label"]) for g in _AUTO_GAMES]
+# Each auto game goes in release order: before the first game of its generation
+# or older, so a brand-new game is first and an old one (Colosseum, XD) sits
+# with its own generation instead of at the top.
+_BASE_GEN = {k: GEN_KEYS.index(gk) + 1
+             for gk, ks in GEN_SET_MAP.items() for k in ks}
+_BASE_GEN.update({"gold-silver": 2, "champions": 9, "legends-za": 9})
+
+
+def _with_auto_games(table):
+    table = list(table)
+    for g in reversed(_AUTO_GAMES):  # oldest first, so the newest ends up first
+        n = g.get("gen") or 9
+        at = next((i for i, (k, _) in enumerate(table)
+                   if _BASE_GEN.get(k, 9) <= n), len(table))
+        table.insert(at, (g["key"], g["label"]))
+        _BASE_GEN[g["key"]] = n
+    return table
+
+
+VERSION_GROUPS[:] = _with_auto_games(VERSION_GROUPS)
+MOVE_GAMES[:] = _with_auto_games(MOVE_GAMES)
 for _g in _AUTO_GAMES:
     _gk = "generation-" + _roman(_g.get("gen") or 0) if _g.get("gen") else ""
     if _gk:
@@ -416,15 +435,7 @@ def _sprites_by_gen(sprites, field="front_default", merge_aliases=False):
 # Games newest first — the order "All games" checks a per-game sprite map in.
 # Champions and Legends Z-A sit in generation ix; SV / the gen-iii-remakes
 # follow. This mirrors the front end's GAME_ORDER.
-_NEWEST_FIRST = [g["key"] for g in _AUTO_GAMES] + [
-    "champions", "legends-za", "scarlet-violet",
-    "legends-arceus", "brilliant-diamond-shining-pearl", "sword-shield",
-    "lets-go-pikachu-lets-go-eevee", "ultra-sun-ultra-moon", "sun-moon",
-    "omega-ruby-alpha-sapphire", "x-y", "black-2-white-2", "black-white",
-    "heartgold-soulsilver", "platinum", "diamond-pearl",
-    "emerald", "firered-leafgreen", "ruby-sapphire",
-    "crystal", "gold-silver", "yellow", "red-blue",
-]
+_NEWEST_FIRST = [k for k, _ in VERSION_GROUPS]
 
 
 def _latest_by_gen(sprites_by_gen):
@@ -458,8 +469,6 @@ def _latest_by_gen(sprites_by_gen):
 _URL_EXISTS_CACHE_FILE = "sprite_urls.json"
 _URL_EXISTS_MEM = {}
 _url_exists_mem_lock = threading.Lock()
-_URL_EXISTS_LOADED_AT = 0.0
-_URL_EXISTS_RELOAD = 3600   # seconds: pick up sprites refresh_data found
 
 
 def _url_exists_read_all():
@@ -583,12 +592,6 @@ def _url_exists_cached(url):
     Champions / Z-A checks work from the first load even when the sprite
     repo cannot be reached. False when the URL is known to be absent
     or unknown."""
-    global _URL_EXISTS_LOADED_AT
-    if (_URL_EXISTS_MEM
-            and time.monotonic() - _URL_EXISTS_LOADED_AT > _URL_EXISTS_RELOAD):
-        with _url_exists_mem_lock:
-            _URL_EXISTS_LOADED_AT = time.monotonic()
-            _URL_EXISTS_MEM.update(_url_exists_read_all())
     with _url_exists_mem_lock:
         if url in _URL_EXISTS_MEM:
             return _URL_EXISTS_MEM[url]
@@ -596,7 +599,6 @@ def _url_exists_cached(url):
         with _url_exists_mem_lock:
             if not _URL_EXISTS_MEM:
                 _URL_EXISTS_MEM.update(_url_exists_read_all())
-                _URL_EXISTS_LOADED_AT = time.monotonic()
                 if url in _URL_EXISTS_MEM:
                     return _URL_EXISTS_MEM[url]
     return _sprite_seed().get(url, False)
@@ -878,7 +880,7 @@ def _add_types(mons):
     return mons
 
 
-def _fetch_ability_pokeapi(name):
+def _fetch_ability(name):
     # Through _get_json: cached + throttled (the ability record is immutable).
     data = _get_json(POKEAPI_ABILITY.format(quote(_ability_slug(name))))
     if not isinstance(data, dict):
@@ -920,94 +922,6 @@ def _fetch_ability_pokeapi(name):
         "generation": generation.replace("generation-", "").upper(),
         "pokemon_count": len(data.get("pokemon") or []) or None,
     }
-
-
-def _ability_additions(slug):
-    """Forms that get ability `slug` from the form additions (the static ones
-    plus form_ability_additions_auto.json, written by the nightly sync):
-    [(form, hidden, effect, extra_games)]. The auto ones are Champions-only."""
-    rows = []
-    auto = _load_extra("form_ability_additions_auto.json")
-    for form in set(auto) | set(_FORM_ABILITY_ADDITIONS):
-        for a in _form_additions(form):
-            if a[0] == slug:
-                rows.append((form, a[1], a[2],
-                             ["champions"] if form in auto and a[3] is None else []))
-    return rows
-
-
-def extra_ability_names():
-    """Ability slugs that only exist in the form additions (PokeAPI lacks
-    them), so the Abilities tab can list them."""
-    names = set(_load_extra("showdown_abilities_auto.json"))
-    for form in set(_load_extra("form_ability_additions_auto.json")) | set(_FORM_ABILITY_ADDITIONS):
-        names.update(a[0] for a in _form_additions(form))
-    return names
-
-
-def extra_moves():
-    """Moves PokeAPI lacks: the ones the nightly sync takes from Showdown
-    (showdown_moves_auto.json) plus the hand-kept supplements, which win."""
-    return {**_load_extra("showdown_moves_auto.json"), **supplements.EXTRA_MOVES}
-
-
-def showdown_items():
-    """Items PokeAPI lacks (showdown_items_auto.json: slug -> {name, effect})."""
-    return _load_extra("showdown_items_auto.json")
-
-
-def _showdown_item(slug):
-    """An item PokeAPI has no record of, built from Showdown's data."""
-    info = showdown_items().get(slug)
-    if info is None:
-        return None
-    effect = info.get("effect") or ""
-    return {
-        "id": 0, "name": slug,
-        "english_name": info.get("name") or slug.replace("-", " ").title(),
-        "tags": [], "target_info": None, "category": "held item",
-        "cost": None, "fling_power": None, "sprite": "", "effect": effect,
-        "attributes": [], "z_moves": [], "battle": True,
-        "games": [{"key": "champions", "label": "Pokémon Champions",
-                   "text": effect, "sprites": [], "effect": ""}],
-    }
-
-
-def _fetch_ability(name):
-    """PokeAPI's ability record, plus the forms (and, for an ability PokeAPI
-    does not have yet, the whole record) from the form additions."""
-    detail = _fetch_ability_pokeapi(name)
-    slug = _ability_slug(name)
-    extra = _ability_additions(slug)
-    sd_effect = _load_extra("showdown_abilities_auto.json").get(slug)
-    if not extra and sd_effect is None:
-        return detail
-    if detail is None:
-        detail = {"id": None, "name": slug, "effect": "", "pokemon": [],
-                  "generation": "IX", "pokemon_count": None}
-    else:
-        detail = dict(detail)
-        detail["pokemon"] = [dict(m) for m in detail.get("pokemon") or []]
-    if not detail.get("effect"):
-        detail["effect"] = sd_effect or next((e for _, _, e, _ in extra if e), "")
-    have = {m["name"]: m for m in detail["pokemon"]}
-    ids = {p["name"]: p["id"] for p in store.get("pokemon_list.json") or []}
-    new = []
-    for form, hidden, _, games in extra:
-        if form in have:
-            if games:
-                have[form]["extra_games"] = games
-            continue
-        pid = str(ids.get(form) or "")
-        if not pid.isdigit():
-            continue
-        new.append({"id": int(pid), "name": form, "hidden": bool(hidden),
-                    "sprite": SPRITE_URL.format(pid), "extra_games": games})
-    _add_types(new)
-    detail["pokemon"] += new
-    detail["pokemon"].sort(key=lambda m: (m.get("dex") or 0, m["id"], m["hidden"]))
-    detail["pokemon_count"] = len(detail["pokemon"])
-    return detail
 
 
 # An item counts as a battle item when PokeAPI says it can be used in battle
@@ -1739,7 +1653,7 @@ def fetch_item(name):
         if data is not None:
             break
     if data is None:
-        return _showdown_item(slug)
+        return None
     effect = ""
     for entry in data.get("effect_entries", []):
         if entry.get("language", {}).get("name") == "en":
@@ -2293,7 +2207,6 @@ def add_item_locations(item):
 _GET_JSON_MEM = OrderedDict()
 _get_json_mem_lock = threading.Lock()
 _GET_JSON_MEM_MAX = 2000
-_GET_JSON_MEM_TTL = 6 * 3600   # then re-read the database (refresh_data may have updated it)
 
 
 def _get_json_mem_set(url, data):
@@ -2302,7 +2215,7 @@ def _get_json_mem_set(url, data):
     with _get_json_mem_lock:
         if url in _GET_JSON_MEM:
             _GET_JSON_MEM.move_to_end(url)
-        _GET_JSON_MEM[url] = (time.monotonic(), data)
+        _GET_JSON_MEM[url] = data
         while len(_GET_JSON_MEM) > _GET_JSON_MEM_MAX:
             _GET_JSON_MEM.popitem(last=False)
 
@@ -2390,12 +2303,9 @@ def _get_json(url):
     429 rate limit self-heals on the next request and a genuine 404 keeps
     returning None."""
     with _get_json_mem_lock:
-        hit = _GET_JSON_MEM.get(url)
-        if hit is not None:
-            if time.monotonic() - hit[0] < _GET_JSON_MEM_TTL:
-                _GET_JSON_MEM.move_to_end(url)
-                return hit[1]
-            del _GET_JSON_MEM[url]
+        if url in _GET_JSON_MEM:
+            _GET_JSON_MEM.move_to_end(url)
+            return _GET_JSON_MEM[url]
     data = _get_json_disk(url)
     if data is not None:
         _get_json_mem_set(url, data)
@@ -4384,9 +4294,7 @@ def _moves_for_record(data, species):
             move, game, level, method = r
         except (TypeError, ValueError):
             continue
-        # Champions: Showdown's rows are added on top of PokeAPI's (a move
-        # Showdown has added since), never replacing them.
-        if game in have_games and game != "champions":
+        if game in have_games:
             continue
         scraped.append({
             "name": move, "version_group": game,
@@ -5258,7 +5166,7 @@ def _load_move_meta():
 def _fetch_one_move_meta(name):
     data = _get_json(POKEAPI_MOVE.format(quote(name)))
     if not isinstance(data, dict):
-        extra = extra_moves().get(name)
+        extra = supplements.EXTRA_MOVES.get(name)
         if not extra:
             return None
         return {
@@ -5505,7 +5413,7 @@ def _special_move_learners(name, type_name):
 
 def _supplement_move(name):
     """A move PokeAPI does not have, built from supplements.EXTRA_MOVES."""
-    extra = extra_moves().get(name)
+    extra = supplements.EXTRA_MOVES.get(name)
     if not extra:
         return None
     labels = dict(MOVE_GAMES)
@@ -5838,8 +5746,7 @@ def add_ability_games(ability):
         if k in sets:
             sets[k] = set(sets[k]) | extra
     in_games = [(k, label) for k, label in candidates if sets[k]]
-    extras = {g for m in mons for g in m.get("extra_games") or []}
-    if not in_games and not extras:
+    if not in_games:
         return ability
     for m in mons:
         sp = _species_of(m.get("name"), species_dex)
@@ -5850,14 +5757,9 @@ def add_ability_games(ability):
             and not (k == "legends-za" and "-mega" in (m.get("name") or ""))
             and not (m.get("hidden") and GAME_GENERATION.get(k, 9) < 5)
         ]
-        # games the form gets the ability in from the nightly sync (Champions)
-        for g in m.pop("extra_games", None) or []:
-            if g not in m["games"]:
-                m["games"].append(g)
-    keys = {k for k, _ in in_games} | extras
     ability["games"] = [
-        {"key": k, "label": label} for k, label in MOVE_GAMES
-        if k in keys and any(k in m["games"] for m in mons)
+        {"key": k, "label": label} for k, label in in_games
+        if any(k in m["games"] for m in mons)
     ]
     return ability
 
@@ -9543,7 +9445,7 @@ def build_move_filters():
                 out[move]["g"] = g["n"]
     # moves PokeAPI does not have yet (supplements.EXTRA_MOVES)
     newest = max(g["n"] for g in gens)
-    for name, extra in extra_moves().items():
+    for name, extra in supplements.EXTRA_MOVES.items():
         out[name] = {
             "t": extra.get("type"), "c": extra.get("damage_class"),
             "g": newest,
