@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { api, type MoveMeta, type PokemonDetail, type TeamMember } from '../api/client';
 import { NumberInput } from './NumberInput';
 import { pokemonDisplayName } from '../lib/slugLabel';
-import { cap, fmtPriority, finalStat, genderForm } from '../lib/shared';
+import { cap, fmtPriority, finalStat, genderForm, gameHasShiny } from '../lib/shared';
 import { useAuth } from '../context/AuthContext';
 import { TypeBadge, TypeBadges } from './TypeBadge';
 import { NameSearchBox } from './NameSearchBox';
@@ -375,6 +375,12 @@ export function MemberEditor({
 
   const patch = (p2: Partial<TeamMember>) => onChange({ ...member, ...p2 });
 
+  // A game with no shinies (generation I): clear shiny when it is picked.
+  useEffect(() => {
+    if (member.shiny && !gameHasShiny(game)) patch({ shiny: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game, member.shiny]);
+
   // Choosing an item that turns this Pokémon into another form (an Arceus
   // plate, a Silvally memory, ...) renames the member to that form, so the
   // slot's sprite / name / types follow it; an item that is not a form item
@@ -532,16 +538,18 @@ export function MemberEditor({
             }}
           />
         </label>
-        <button
-          type="button"
-          className={'game-btn me-shiny-btn' + (member.shiny ? ' active' : '')}
-          title={member.shiny ? 'Shiny on — click for normal' : 'Make shiny'}
-          aria-label="Shiny"
-          aria-pressed={!!member.shiny}
-          onClick={() => patch({ shiny: !member.shiny })}
-        >
-          ✨
-        </button>
+        {gameHasShiny(game) && (
+          <button
+            type="button"
+            className={'game-btn me-shiny-btn' + (member.shiny ? ' active' : '')}
+            title={member.shiny ? 'Shiny on — click for normal' : 'Make shiny'}
+            aria-label="Shiny"
+            aria-pressed={!!member.shiny}
+            onClick={() => patch({ shiny: !member.shiny })}
+          >
+            ✨
+          </button>
+        )}
         {(anythingGoes || !game || game === 'scarlet-violet') && (
           <label className={'me-tera' + (teraBlocked ? ' blocked' : '')}>
             <span>Tera</span>

@@ -14,6 +14,7 @@ import {
 } from '../api/client';
 import {
   cap, fmtPriority, GAME_GEN,
+  gameHasShiny,
   genderForm,
   pageMemory,
   spriteChain,
@@ -512,9 +513,11 @@ function CompareCard({
   onSwap?: (name: string) => void;
 }) {
   const [gen, setGen] = useState(p.default_game || '');
-  const [shinyOn, setShinyOn] = useState(
+  const [shinyPref, setShinyOn] = useState(
     () => localStorage.getItem('pks-shiny') === '1',
   );
+  // a game with no shinies (generation I) always shows the normal sprite
+  const shinyOn = shinyPref && gameHasShiny(gen);
   const [femaleOn, setFemaleOn] = useState(
     () => localStorage.getItem('pks-female') === '1',
   );
@@ -794,16 +797,18 @@ function CompareCard({
                       <TypeBadge key={i} type={t} />
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    className={'game-btn form-btn shiny-btn' + (shinyOn ? ' active' : '')}
-                    title={shinyOn ? 'Shiny on — click for normal' : 'Show shiny'}
-                    aria-label="Shiny"
-                    aria-pressed={shinyOn}
-                    onClick={() => setShiny(!shinyOn)}
-                  >
-                    ✨
-                  </button>
+                  {gameHasShiny(gen) && (
+                    <button
+                      type="button"
+                      className={'game-btn form-btn shiny-btn' + (shinyOn ? ' active' : '')}
+                      title={shinyOn ? 'Shiny on — click for normal' : 'Show shiny'}
+                      aria-label="Shiny"
+                      aria-pressed={shinyOn}
+                      onClick={() => setShiny(!shinyOn)}
+                    >
+                      ✨
+                    </button>
+                  )}
                 </div>
               </div>
               {forms.length > 0 && (

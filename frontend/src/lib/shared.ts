@@ -102,6 +102,11 @@ export const GAME_GEN: Record<string, number> = {
   'yellow': 1, 'red-blue': 1,
 };
 
+// Generation I has no shiny Pokémon, so its games get no Shiny button.
+export function gameHasShiny(game?: string): boolean {
+  return !game || GAME_GEN[game] !== 1;
+}
+
 // ---- Page memory: remember the selected game / form / tab / dynamax so a
 // refresh restores them. Stored in sessionStorage, NOT the URL hash — writing
 // the hash via history.replaceState bypasses React Router, which only learns of

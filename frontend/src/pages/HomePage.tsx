@@ -10,7 +10,7 @@ import {
 } from '../api/client';
 import {
   cap, GAME_ORDER, GAME_GEN, pageMemory, shinySprite, spriteChain,
-  genderForm,
+  genderForm, gameHasShiny,
 } from '../lib/shared';
 import { transferNote, WIDEST_GAME_LABEL } from '../lib/games';
 import { pokemonDisplayName } from '../lib/slugLabel';
@@ -150,11 +150,13 @@ export function PokemonDetail({
   const showFormPicker = forms.length > 0 && !/^alcremie(-|$)/.test(p.name);
   const [formIdx, setFormIdx] = useState(-1);
   const [gen, setGen] = useState('');
-  const [shinyOn, setShinyOn] = useState(
+  const [shinyPref, setShinyOn] = useState(
     () =>
       new URLSearchParams(window.location.search).get('shiny') === '1' ||
       localStorage.getItem('pks-shiny') === '1',
   );
+  // a game with no shinies (generation I) always shows the normal sprite
+  const shinyOn = shinyPref && gameHasShiny(gen);
   const [femaleOn, setFemaleOn] = useState(
     () => localStorage.getItem('pks-female') === '1',
   );
@@ -621,16 +623,18 @@ export function PokemonDetail({
                       <TypeBadge key={i} type={t} />
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    className={'game-btn form-btn shiny-btn' + (shinyOn ? ' active' : '')}
-                    title={shinyOn ? 'Shiny on — click for normal' : 'Show shiny'}
-                    aria-label="Shiny"
-                    aria-pressed={shinyOn}
-                    onClick={() => setShiny(!shinyOn)}
-                  >
-                    ✨
-                  </button>
+                  {gameHasShiny(gen) && (
+                    <button
+                      type="button"
+                      className={'game-btn form-btn shiny-btn' + (shinyOn ? ' active' : '')}
+                      title={shinyOn ? 'Shiny on — click for normal' : 'Show shiny'}
+                      aria-label="Shiny"
+                      aria-pressed={shinyOn}
+                      onClick={() => setShiny(!shinyOn)}
+                    >
+                      ✨
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

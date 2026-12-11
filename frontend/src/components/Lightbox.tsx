@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router';
 import { gameLabel } from '../lib/games';
+import { gameHasShiny } from '../lib/shared';
 import { useAuth } from '../context/AuthContext';
 
 export interface LightboxItem {
@@ -33,7 +34,9 @@ export function Lightbox({
   favName: string;
   onClose: () => void;
 }) {
-  const [showShiny, setShowShiny] = useState(shiny);
+  const [wantShiny, setShowShiny] = useState(shiny);
+  // a game with no shinies (generation I) always shows the normal sprite
+  const showShiny = wantShiny && gameHasShiny(item.game);
   const hasShiny = !!item.shiny;
   const missing = showShiny && !hasShiny;
   const url = showShiny && hasShiny ? item.shiny! : item.url;
@@ -79,16 +82,18 @@ export function Lightbox({
             {pokemonName} · {gameLabel(item.game)}
           </span>
           <div className="lightbox-actions">
-            <button
-              type="button"
-              className={'game-btn shiny-sq-btn' + (showShiny ? ' active' : '')}
-              title={showShiny ? 'Shiny on — click for normal' : 'Show shiny'}
-              aria-label="Shiny"
-              aria-pressed={showShiny}
-              onClick={() => setShowShiny(!showShiny)}
-            >
-              ✨
-            </button>
+            {gameHasShiny(item.game) && (
+              <button
+                type="button"
+                className={'game-btn shiny-sq-btn' + (showShiny ? ' active' : '')}
+                title={showShiny ? 'Shiny on — click for normal' : 'Show shiny'}
+                aria-label="Shiny"
+                aria-pressed={showShiny}
+                onClick={() => setShowShiny(!showShiny)}
+              >
+                ✨
+              </button>
+            )}
             <Fav
               kind={favKind}
               id={favId + (showShiny && hasShiny ? '-shiny' : '')}
