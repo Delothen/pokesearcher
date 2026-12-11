@@ -7,17 +7,29 @@ import { GAME_OPTIONS, GAME_GEN as TEAM_GAME_GEN, ANYTHING_GOES } from './games'
 import { GAME_ORDER, GAME_GEN } from './shared';
 import { addGameKey } from './teamDict';
 
+// Where a game of generation `gen` goes in a newest-first list: before the
+// first game of that generation or older, so a brand-new game lands first and
+// an old one (Colosseum, XD, Red/Green) lands with its own generation.
+function slot(keys: string[], gen: number): number {
+  const i = keys.findIndex((k) => (GAME_GEN[k] ?? 9) <= gen);
+  return i === -1 ? keys.length : i;
+}
+
 export async function loadAutoGames(): Promise<void> {
   try {
     const games = await api.autoGames();
-    // newest first, so insert in reverse at the front of each list
+    // the server sends newest first, so insert oldest first
     for (const g of [...games].reverse()) {
       if (GAME_ORDER.includes(g.key)) continue;
-      GAME_ORDER.unshift(g.key);
-      const at = GAME_OPTIONS.findIndex((o) => o.key === ANYTHING_GOES) + 1;
-      GAME_OPTIONS.splice(at, 0, { key: g.key, label: g.label });
-      GAME_GEN[g.key] = g.gen;
-      TEAM_GAME_GEN[g.key] = g.gen;
+      const gen = g.gen ?? 9;
+      GAME_ORDER.splice(slot(GAME_ORDER, gen), 0, g.key);
+      const keys = GAME_OPTIONS
+        .filter((o) => o.key !== ANYTHING_GOES)
+        .map((o) => o.key);
+      const first = GAME_OPTIONS.findIndex((o) => o.key === ANYTHING_GOES) + 1;
+      GAME_OPTIONS.splice(first + slot(keys, gen), 0, { key: g.key, label: g.label });
+      GAME_GEN[g.key] = gen;
+      TEAM_GAME_GEN[g.key] = gen;
       addGameKey(g.key);
     }
   } catch {
