@@ -246,6 +246,8 @@ ZA_SPRITE_KEY = "legends-za"
 SHARED_SPRITES = {
     "black-2-white-2": "black-white",
     "sun-moon": "ultra-sun-ultra-moon",
+    "colosseum": "ruby-sapphire",   # add
+    "xd": "ruby-sapphire",          # add
 }
 _SPRITE_REPO = (
     "https://raw.githubusercontent.com/PokeAPI/sprites/master/"
