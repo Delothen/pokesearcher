@@ -61,6 +61,7 @@ async function request<T>(
   } catch {
     data = null;
   }
+  if (res.status >= 500 && res.status !== 503) alert('Server error. Please try again.');
   if (!res.ok) {
     const err = new Error('Request failed: ' + res.status) as Error & {
       data?: unknown; status: number;
